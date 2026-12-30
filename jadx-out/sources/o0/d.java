@@ -1,0 +1,6 @@
+package o0;
+
+/* JADX INFO: loaded from: classes.dex */
+public interface d {
+    void onTouchExplorationStateChanged(boolean z4);
+}

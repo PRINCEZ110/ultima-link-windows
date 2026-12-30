@@ -1,0 +1,356 @@
+package com.google.android.material.slider;
+
+import android.content.Context;
+import android.content.res.ColorStateList;
+import android.content.res.TypedArray;
+import android.graphics.drawable.Drawable;
+import android.util.AttributeSet;
+import android.widget.SeekBar;
+import com.yscoco.kanha.R;
+import y4.j;
+
+/* JADX INFO: loaded from: classes.dex */
+public class Slider extends c {
+    public Slider(Context context) {
+        this(context, null);
+    }
+
+    @Override // android.view.View
+    public CharSequence getAccessibilityClassName() {
+        return SeekBar.class.getName();
+    }
+
+    public int getActiveThumbIndex() {
+        return this.L;
+    }
+
+    public int getFocusedThumbIndex() {
+        return this.M;
+    }
+
+    public int getHaloRadius() {
+        return this.D;
+    }
+
+    public ColorStateList getHaloTintList() {
+        return this.V;
+    }
+
+    public int getLabelBehavior() {
+        return this.f4808z;
+    }
+
+    public float getStepSize() {
+        return this.N;
+    }
+
+    public float getThumbElevation() {
+        return this.f4786e0.f10934a.m;
+    }
+
+    public int getThumbRadius() {
+        return this.C;
+    }
+
+    public ColorStateList getThumbStrokeColor() {
+        return this.f4786e0.f10934a.f10920d;
+    }
+
+    public float getThumbStrokeWidth() {
+        return this.f4786e0.f10934a.f10925j;
+    }
+
+    public ColorStateList getThumbTintList() {
+        return this.f4786e0.f10934a.f10919c;
+    }
+
+    public int getTickActiveRadius() {
+        return this.Q;
+    }
+
+    public ColorStateList getTickActiveTintList() {
+        return this.f4778a0;
+    }
+
+    public int getTickInactiveRadius() {
+        return this.R;
+    }
+
+    public ColorStateList getTickInactiveTintList() {
+        return this.f4780b0;
+    }
+
+    public ColorStateList getTickTintList() {
+        if (this.f4780b0.equals(this.f4778a0)) {
+            return this.f4778a0;
+        }
+        throw new IllegalStateException("The inactive and active ticks are different colors. Use the getTickColorInactive() and getTickColorActive() methods instead.");
+    }
+
+    public ColorStateList getTrackActiveTintList() {
+        return this.f4782c0;
+    }
+
+    public int getTrackHeight() {
+        return this.A;
+    }
+
+    public ColorStateList getTrackInactiveTintList() {
+        return this.f4784d0;
+    }
+
+    public int getTrackSidePadding() {
+        return this.B;
+    }
+
+    public ColorStateList getTrackTintList() {
+        if (this.f4784d0.equals(this.f4782c0)) {
+            return this.f4782c0;
+        }
+        throw new IllegalStateException("The inactive and active parts of the track are different colors. Use the getInactiveTrackColor() and getActiveTrackColor() methods instead.");
+    }
+
+    public int getTrackWidth() {
+        return this.S;
+    }
+
+    public float getValue() {
+        return getValues().get(0).floatValue();
+    }
+
+    @Override // com.google.android.material.slider.c
+    public float getValueFrom() {
+        return this.I;
+    }
+
+    @Override // com.google.android.material.slider.c
+    public float getValueTo() {
+        return this.J;
+    }
+
+    @Override // com.google.android.material.slider.c
+    public final boolean o() {
+        if (getActiveThumbIndex() != -1) {
+            return true;
+        }
+        setActiveThumbIndex(0);
+        return true;
+    }
+
+    public void setCustomThumbDrawable(int i3) {
+        setCustomThumbDrawable(getResources().getDrawable(i3));
+    }
+
+    @Override // com.google.android.material.slider.c, android.view.View
+    public /* bridge */ /* synthetic */ void setEnabled(boolean z4) {
+        super.setEnabled(z4);
+    }
+
+    @Override // com.google.android.material.slider.c
+    public /* bridge */ /* synthetic */ void setFocusedThumbIndex(int i3) {
+        super.setFocusedThumbIndex(i3);
+    }
+
+    @Override // com.google.android.material.slider.c
+    public /* bridge */ /* synthetic */ void setHaloRadius(int i3) {
+        super.setHaloRadius(i3);
+    }
+
+    public void setHaloRadiusResource(int i3) {
+        setHaloRadius(getResources().getDimensionPixelSize(i3));
+    }
+
+    @Override // com.google.android.material.slider.c
+    public /* bridge */ /* synthetic */ void setHaloTintList(ColorStateList colorStateList) {
+        super.setHaloTintList(colorStateList);
+    }
+
+    @Override // com.google.android.material.slider.c
+    public void setLabelBehavior(int i3) {
+        if (this.f4808z != i3) {
+            this.f4808z = i3;
+            requestLayout();
+        }
+    }
+
+    public /* bridge */ /* synthetic */ void setLabelFormatter(d dVar) {
+    }
+
+    @Override // com.google.android.material.slider.c
+    public /* bridge */ /* synthetic */ void setStepSize(float f) {
+        super.setStepSize(f);
+    }
+
+    @Override // com.google.android.material.slider.c
+    public void setThumbElevation(float f) {
+        this.f4786e0.l(f);
+    }
+
+    public void setThumbElevationResource(int i3) {
+        setThumbElevation(getResources().getDimension(i3));
+    }
+
+    @Override // com.google.android.material.slider.c
+    public /* bridge */ /* synthetic */ void setThumbRadius(int i3) {
+        super.setThumbRadius(i3);
+    }
+
+    public void setThumbRadiusResource(int i3) {
+        setThumbRadius(getResources().getDimensionPixelSize(i3));
+    }
+
+    @Override // com.google.android.material.slider.c
+    public void setThumbStrokeColor(ColorStateList colorStateList) {
+        this.f4786e0.r(colorStateList);
+        postInvalidate();
+    }
+
+    public void setThumbStrokeColorResource(int i3) {
+        if (i3 != 0) {
+            setThumbStrokeColor(c0.e.c(getContext(), i3));
+        }
+    }
+
+    @Override // com.google.android.material.slider.c
+    public void setThumbStrokeWidth(float f) {
+        this.f4786e0.s(f);
+        postInvalidate();
+    }
+
+    public void setThumbStrokeWidthResource(int i3) {
+        if (i3 != 0) {
+            setThumbStrokeWidth(getResources().getDimension(i3));
+        }
+    }
+
+    public void setThumbTintList(ColorStateList colorStateList) {
+        j jVar = this.f4786e0;
+        if (colorStateList.equals(jVar.f10934a.f10919c)) {
+            return;
+        }
+        jVar.m(colorStateList);
+        invalidate();
+    }
+
+    @Override // com.google.android.material.slider.c
+    public void setTickActiveRadius(int i3) {
+        if (this.Q != i3) {
+            this.Q = i3;
+            this.f.setStrokeWidth(i3 * 2);
+            v();
+        }
+    }
+
+    @Override // com.google.android.material.slider.c
+    public void setTickActiveTintList(ColorStateList colorStateList) {
+        if (colorStateList.equals(this.f4778a0)) {
+            return;
+        }
+        this.f4778a0 = colorStateList;
+        this.f.setColor(f(colorStateList));
+        invalidate();
+    }
+
+    @Override // com.google.android.material.slider.c
+    public void setTickInactiveRadius(int i3) {
+        if (this.R != i3) {
+            this.R = i3;
+            this.f4785e.setStrokeWidth(i3 * 2);
+            v();
+        }
+    }
+
+    @Override // com.google.android.material.slider.c
+    public void setTickInactiveTintList(ColorStateList colorStateList) {
+        if (colorStateList.equals(this.f4780b0)) {
+            return;
+        }
+        this.f4780b0 = colorStateList;
+        this.f4785e.setColor(f(colorStateList));
+        invalidate();
+    }
+
+    public void setTickTintList(ColorStateList colorStateList) {
+        setTickInactiveTintList(colorStateList);
+        setTickActiveTintList(colorStateList);
+    }
+
+    public void setTickVisible(boolean z4) {
+        if (this.P != z4) {
+            this.P = z4;
+            postInvalidate();
+        }
+    }
+
+    @Override // com.google.android.material.slider.c
+    public void setTrackActiveTintList(ColorStateList colorStateList) {
+        if (colorStateList.equals(this.f4782c0)) {
+            return;
+        }
+        this.f4782c0 = colorStateList;
+        this.f4779b.setColor(f(colorStateList));
+        invalidate();
+    }
+
+    @Override // com.google.android.material.slider.c
+    public void setTrackHeight(int i3) {
+        if (this.A != i3) {
+            this.A = i3;
+            this.f4777a.setStrokeWidth(i3);
+            this.f4779b.setStrokeWidth(this.A);
+            v();
+        }
+    }
+
+    @Override // com.google.android.material.slider.c
+    public void setTrackInactiveTintList(ColorStateList colorStateList) {
+        if (colorStateList.equals(this.f4784d0)) {
+            return;
+        }
+        this.f4784d0 = colorStateList;
+        this.f4777a.setColor(f(colorStateList));
+        invalidate();
+    }
+
+    public void setTrackTintList(ColorStateList colorStateList) {
+        setTrackInactiveTintList(colorStateList);
+        setTrackActiveTintList(colorStateList);
+    }
+
+    public void setValue(float f) {
+        setValues(Float.valueOf(f));
+    }
+
+    public void setValueFrom(float f) {
+        this.I = f;
+        this.U = true;
+        postInvalidate();
+    }
+
+    public void setValueTo(float f) {
+        this.J = f;
+        this.U = true;
+        postInvalidate();
+    }
+
+    public Slider(Context context, AttributeSet attributeSet) {
+        this(context, attributeSet, R.attr.sliderStyle);
+    }
+
+    public void setCustomThumbDrawable(Drawable drawable) {
+        Drawable drawableNewDrawable = drawable.mutate().getConstantState().newDrawable();
+        a(drawableNewDrawable);
+        this.f4787f0 = drawableNewDrawable;
+        this.f4789g0.clear();
+        postInvalidate();
+    }
+
+    public Slider(Context context, AttributeSet attributeSet, int i3) {
+        super(context, attributeSet, i3);
+        TypedArray typedArrayObtainStyledAttributes = context.obtainStyledAttributes(attributeSet, new int[]{android.R.attr.value});
+        if (typedArrayObtainStyledAttributes.hasValue(0)) {
+            setValue(typedArrayObtainStyledAttributes.getFloat(0, 0.0f));
+        }
+        typedArrayObtainStyledAttributes.recycle();
+    }
+}
