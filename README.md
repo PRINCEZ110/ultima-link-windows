@@ -1,6 +1,6 @@
  <div align="center">
 
-  <img src="assets/ultima-link-banner.png" width="100%" alt="Ultima Link for Windows">
+  
 
   <h1>Ultima Link for Windows</h1>
 
