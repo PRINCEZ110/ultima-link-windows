@@ -1,26 +1,39 @@
- <div align="center">
+<a id="top"></a>
 
-  <img src="assets/image1.jpeg"
-     width="100%"
-     alt="Ultima Link for Windows">
+<div align="center">
+
+  <img src="assets/image1.jpeg" width="100%" alt="Ultima Link for Windows">
+
+  <br><br>
 
   <h1>Ultima Link for Windows</h1>
 
-  **Take control of your listening experience.**
+  <p><b>Take control of your listening experience.</b></p>
 
-  An independent Windows desktop companion for supported Ultima wireless earbuds, providing Bluetooth-based audio controls, equalizer customization, and device management.
+  <p>
+    An independent Windows desktop companion for supported Ultima wireless earbuds,<br>
+    delivering native Bluetooth LE audio controls, 10-band equalizer customization, and device management.
+  </p>
 
-  <br>
+  <p>
+    <img src="https://img.shields.io/badge/Platform-Windows%2010%20%2F%2011-0078D4?style=for-the-badge&logo=windows&logoColor=white" alt="Platform">
+    <img src="https://img.shields.io/badge/Connectivity-Bluetooth%20LE-0082FC?style=for-the-badge&logo=bluetooth&logoColor=white" alt="Bluetooth LE">
+    <img src="https://img.shields.io/badge/Python-3.10%2B-3776AB?style=for-the-badge&logo=python&logoColor=white" alt="Python">
+    <img src="https://img.shields.io/badge/UI-PySide6-41CD52?style=for-the-badge&logo=qt&logoColor=white" alt="PySide6">
+    <img src="https://img.shields.io/badge/Windows%20App-Tested-198754?style=for-the-badge" alt="Status">
+    <img src="https://img.shields.io/badge/CLI-In%20Development-D97706?style=for-the-badge" alt="CLI">
+  </p>
 
-  ![Platform](https://img.shields.io/badge/Platform-Windows-0078D4?logo=windows&logoColor=white)
-  ![Bluetooth](https://img.shields.io/badge/Connectivity-Bluetooth%20LE-0082FC?logo=bluetooth&logoColor=white)
-  ![Python](https://img.shields.io/badge/Backend-Python-3776AB?logo=python&logoColor=white)
-  ![Status](https://img.shields.io/badge/Windows%20Version-Tested-success)
-  ![CLI](https://img.shields.io/badge/CLI-In%20Development-orange)
-
-  <br>
-
-  [Features](#features) · [Supported Devices](#supported-devices) · [Screenshots](#screenshots) · [Installation](#installation) · [Testing](#testing) · [Roadmap](#roadmap)
+  <p>
+    <a href="#overview">Overview</a> •
+    <a href="#features">Features</a> •
+    <a href="#supported-devices">Supported Devices</a> •
+    <a href="#screenshots">Screenshots</a> •
+    <a href="#technical-overview">Technical</a> •
+    <a href="#testing">Testing</a> •
+    <a href="#installation">Installation</a> •
+    <a href="#roadmap">Roadmap</a>
+  </p>
 
 </div>
 
@@ -28,199 +41,205 @@
 
 ## Overview
 
-**Ultima Link for Windows** is an independent desktop project developed to explore and provide direct control over supported Ultima wireless earbuds through Bluetooth Low Energy (BLE).
+**Ultima Link for Windows** brings mobile-grade wireless earbud customization directly to your Windows desktop over **Bluetooth Low Energy (BLE)**—eliminating the need to reach for your phone while working or gaming.
 
-The project focuses on bringing essential earbud customization features to Windows, including active noise cancellation, transparency mode, game mode, equalizer adjustments, and device-related controls.
+Built around a reverse-engineered **JieLi RCSP** BLE implementation and a native **PySide6** desktop interface, it gives you real-time control over Active Noise Cancellation (ANC), Transparency mode, Game mode, a 10-band equalizer, key bindings, device renaming, and Find Device.
 
-Rather than relying exclusively on a mobile application, Ultima Link explores communication with compatible earbuds directly from a Windows environment.
+> [!NOTE]
+> The **Windows GUI application** (`main.py`) is tested and ready to use on real hardware. A dedicated standalone CLI is currently in development.
+
+---
 
 ## Features
 
-### Audio Controls
+<table>
+  <tr>
+    <td valign="top" width="33%">
+      <h3>🎧 Audio Controls</h3>
+      <ul>
+        <li><b>Active Noise Cancellation (ANC)</b> — Enable noise cancellation on supported models.</li>
+        <li><b>Transparency Mode</b> — Hear your surroundings clearly without removing earbuds.</li>
+        <li><b>Normal / Off Mode</b> — Disable ANC and transparency processing.</li>
+        <li><b>Game Mode</b> — Toggle low-latency Game mode vs. Normal mode.</li>
+      </ul>
+    </td>
+    <td valign="top" width="33%">
+      <h3>🎚️ 10-Band Equalizer</h3>
+      <ul>
+        <li><b>10-Band Precision</b> — Read and tune individual frequency bands (<code>31 Hz</code> – <code>13 kHz</code>).</li>
+        <li><b>Built-in Presets</b> — Standard, Rock, Pop, Classical, Jazz, Country, and Custom.</li>
+        <li><b>Custom EQ</b> — Apply and persist personalized sound curves.</li>
+        <li><b>Preset Management</b> — Read device presets and switch profiles seamlessly.</li>
+      </ul>
+    </td>
+    <td valign="top" width="33%">
+      <h3>📡 Device Management</h3>
+      <ul>
+        <li><b>BLE Discovery</b> — Scan and identify nearby compatible Ultima earbuds.</li>
+        <li><b>JieLi Authentication</b> — Mutual challenge-response auth over GATT.</li>
+        <li><b>Device Renaming</b> — Customize the advertised Bluetooth device name.</li>
+        <li><b>Find Device</b> — Ring earbuds remotely to locate them.</li>
+        <li><b>Device Telemetry</b> — Read battery status, firmware info, and capabilities.</li>
+      </ul>
+    </td>
+  </tr>
+</table>
 
-- **Active Noise Cancellation (ANC)** — Enable ANC mode on supported earbuds.
-- **Transparency Mode** — Switch to transparency mode to hear surrounding sounds.
-- **Normal / Off Mode** — Disable ANC and transparency processing.
-- **Game Mode** — Switch between Game and Normal operating modes.
-
-### Equalizer
-
-- **10-Band Equalizer** — Read and customize individual frequency-band gain values.
-- **Built-in Presets** — Standard, Rock, Pop, Classical, Jazz, Country, and Custom.
-- **Custom EQ** — Apply personalized equalizer configurations.
-- **Preset Management** — Read existing preset configurations and apply supported settings.
-
-### Device Controls
-
-- **Bluetooth LE Discovery** — Scan for compatible nearby earbuds.
-- **Device Authentication** — Implemented JieLi authentication for supported communication.
-- **Device Renaming** — Change the advertised device name.
-- **Find Device** — Trigger the supported earbud finding functionality.
-- **Device Information** — Read available audio settings and device information.
+---
 
 ## Supported Devices
 
-Ultima Link for Windows supports Ultima audio devices built on the **JieLi (RCSP) BLE chipset**:
+Ultima Link for Windows supports Ultima audio devices powered by the **JieLi (RCSP) BLE chipset**:
 
 <table>
   <tr>
     <td align="center" width="180">
       <img src="assets/devices/ultima_boom_141.png" width="110" alt="Ultima Boom 141 ANC"><br>
       <b>Ultima Boom 141 ANC</b><br>
-      <sub>TWS · ANC · Verified</sub>
+      <sub>TWS • ANC • ✅ Verified</sub>
     </td>
     <td align="center" width="180">
       <img src="assets/devices/ultima_prime_1.png" width="110" alt="Ultima Prime 1.0 ANC"><br>
       <b>Ultima Prime 1.0 ANC</b><br>
-      <sub>TWS · ANC</sub>
+      <sub>TWS • ANC</sub>
     </td>
     <td align="center" width="180">
       <img src="assets/devices/ultima_boom_181.png" width="110" alt="Ultima Boom 181"><br>
       <b>Ultima Boom 181</b><br>
-      <sub>TWS · ANC</sub>
+      <sub>TWS • ANC</sub>
     </td>
     <td align="center" width="180">
       <img src="assets/devices/ultima_boom_311.png" width="110" alt="Ultima Boom 311"><br>
       <b>Ultima Boom 311</b><br>
-      <sub>TWS · EQ &amp; Keys</sub>
+      <sub>TWS • EQ &amp; Keys</sub>
     </td>
     <td align="center" width="180">
       <img src="assets/devices/ultima_boom_x1.png" width="110" alt="Ultima Boom X1"><br>
       <b>Ultima Boom X1</b><br>
-      <sub>TWS · EQ &amp; Keys</sub>
+      <sub>TWS • EQ &amp; Keys</sub>
     </td>
   </tr>
   <tr>
     <td align="center" width="180">
       <img src="assets/devices/ultima_n1.png" width="110" alt="Ultima N1"><br>
       <b>N1</b><br>
-      <sub>TWS · EQ &amp; Keys</sub>
+      <sub>TWS • EQ &amp; Keys</sub>
     </td>
     <td align="center" width="180">
       <img src="assets/devices/ultima_x2.png" width="110" alt="Ultima x2"><br>
       <b>x2</b><br>
-      <sub>TWS · ANC</sub>
+      <sub>TWS • ANC</sub>
     </td>
     <td align="center" width="180">
       <img src="assets/devices/ultima_ak.png" width="110" alt="Ultima AK"><br>
       <b>AK</b><br>
-      <sub>TWS · EQ &amp; Keys</sub>
+      <sub>TWS • EQ &amp; Keys</sub>
     </td>
     <td align="center" width="180">
       <img src="assets/devices/ultima_hnc69mb.png" width="110" alt="HNC69MB"><br>
       <b>HNC69MB</b><br>
-      <sub>Headphones · EQ &amp; Keys</sub>
+      <sub>Headphones • EQ &amp; Keys</sub>
     </td>
     <td align="center" width="180">
       <img src="assets/devices/ultima_melody.png" width="110" alt="Melody"><br>
       <b>Melody</b><br>
-      <sub>Speaker · EQ &amp; Keys</sub>
+      <sub>Speaker • EQ &amp; Keys</sub>
     </td>
   </tr>
 </table>
 
-> **Compatibility note:** Models using a non-JieLi chipset (`DeviceChip.BT` in the Android app, such as *Boom 211*, *XH-68B ANC*, *YT06 Pro*, and *Mega 7*) are not currently supported by the JieLi RCSP backend.
+> [!IMPORTANT]
+> Models using a non-JieLi chipset (`DeviceChip.BT` in the mobile app—such as **Boom 211**, **XH-68B ANC**, **YT06 Pro**, and **Mega 7**) use a different Bluetooth protocol and are not currently supported by the JieLi RCSP backend.
+
+---
 
 ## Screenshots
 
-<!-- Replace these image paths with actual application screenshots. -->
-
 <div align="center">
-
-  <img src="assets/image4.jpeg" width="800" alt="Ultima Link main interface">
-
+  <img src="assets/image4.jpeg" width="840" alt="Ultima Link main interface">
   <p><b>Main Application Interface</b></p>
-
-  <br>
-
-  <img src="assets/image3.jpeg" width="800" alt="Ultima Link equalizer interface">
-
-  <p><b>Equalizer & Audio Customization</b></p>
-
-  <br>
-
-  <img src="assets/image2.jpeg" width="800" alt="Ultima Link device controls">
-
-  <p><b>Device & Listening Mode Controls</b></p>
-
 </div>
+
+<table align="center">
+  <tr>
+    <td align="center" width="50%">
+      <img src="assets/image3.jpeg" width="410" alt="Ultima Link equalizer interface"><br>
+      <b>Equalizer &amp; Audio Customization</b>
+    </td>
+    <td align="center" width="50%">
+      <img src="assets/image2.jpeg" width="410" alt="Ultima Link device controls"><br>
+      <b>Device &amp; Listening Mode Controls</b>
+    </td>
+  </tr>
+</table>
+
+---
+
 ## Technical Overview
 
-Ultima Link uses Bluetooth Low Energy communication to interact with compatible earbuds.
-
-The development involved examining Bluetooth communication, identifying relevant GATT services and characteristics, understanding the device communication protocol, and implementing the required authentication and control operations.
+Ultima Link communicates directly with compatible earbuds over **Bluetooth Low Energy (BLE)** using JieLi's RCSP framing protocol and mutual challenge-response authentication.
 
 ### Core Technologies
 
-| Technology | Purpose |
-|---|---|
-| Python | Core backend, protocol handling, and app logic |
-| PySide6 | Windows desktop UI and system tray integration |
-| Bleak | Bluetooth LE scanning and GATT communication |
-| GATT | Service and characteristic communication (`AE01` / `AE02`) |
-| JieLi Authentication | SAFER-based challenge-response authentication |
+| Technology | Role |
+| :--- | :--- |
+| **Python** | Core backend, RCSP protocol handling, and app orchestration |
+| **PySide6** | Native Windows desktop UI and system tray integration |
+| **Bleak** | Asynchronous Windows BLE scanning and GATT communication |
+| **GATT (`AE01` / `AE02`)** | Write and notification characteristics for RCSP command frames |
+| **JieLi Auth (`auth_kat.py`)** | SAFER-based 17-byte mutual challenge-response authentication |
 
 ### Communication Workflow
 
-1. Discover nearby Bluetooth LE devices.
-2. Identify the compatible earbud.
-3. Establish a BLE connection.
-4. Perform the required authentication.
-5. Access supported device services and characteristics.
-6. Read or send commands for audio and device controls.
-7. Verify responses from the earbuds.
+1. **Discover** nearby BLE devices advertising `0000ae00` or matching Ultima device names.
+2. **Connect** to the target earbud over GATT and subscribe to `AE02` notifications.
+3. **Authenticate** via JieLi's mutual challenge-response handshake on `AE01`.
+4. **Query State** for battery, listening modes, work mode, EQ presets, and device info TLVs.
+5. **Apply Controls** and verify acknowledgments (`status=0`) directly from the hardware.
+
+---
 
 ## Testing
 
-The Windows-side Bluetooth implementation has been tested against real earbuds.
+All core Bluetooth, authentication, and control operations have been verified against physical hardware (**Ultima Boom 141 ANC**):
 
-| Test | Result |
-|---|---|
-| BLE device discovery | Passed |
-| JieLi authentication test vectors | 4/4 Passed |
-| Earbud connection and communication | Tested |
-| Read ANC / Transparency settings | Passed |
-| ANC / Transparency / Off switching | Passed |
-| Game / Normal mode switching | Passed |
-| Read EQ presets | Passed |
-| Custom EQ configuration | Passed |
-| Device renaming | Verified |
-| Find Device command | Tested |
+| Test Case | Scope | Result |
+| :--- | :--- | :---: |
+| BLE device discovery | Live scan (`scan_ble.py`) | ✅ Passed |
+| JieLi authentication vectors | 4/4 known-answer tests (`auth_kat.py`) | ✅ Passed |
+| Earbud connection & RCSP session | Live GATT + auth handshake | ✅ Passed |
+| Read ANC / Transparency settings | Voice mode TLV query (`probe_anc.py`) | ✅ Passed |
+| ANC / Transparency / Off switching | Hardware state cycle (`test_controls.py`) | ✅ Passed |
+| Game / Normal mode switching | Low-latency toggle (`test_controls.py`) | ✅ Passed |
+| Read EQ presets | 7 presets + 10-band frequencies (`probe_eq.py`) | ✅ Passed |
+| Custom EQ configuration | Set & restore 10-band gains (`test_eq_set.py`) | ✅ Passed |
+| Device renaming | BLE advertising rename + reboot (`ble_apply.py`) | ✅ Verified |
+| Find Device command | Start & stop alert (`test_find.py`) | ✅ Tested |
 
-**Authentication verification:** All four known-answer test vectors returned successful results.
-
-**Hardware verification:** Audio mode switching and equalizer operations were tested through actual Bluetooth communication rather than offline simulation alone.
+---
 
 ## Installation
 
 ### Requirements
 
-- Windows 10 or Windows 11
-- Python 3
-- Bluetooth adapter with BLE support
-- Compatible Ultima wireless earbuds
+- **OS:** Windows 10 or Windows 11
+- **Runtime:** Python 3.10+
+- **Hardware:** Bluetooth adapter with BLE support & compatible Ultima earbuds
 
 ### Setup
 
-Clone the repository:
+1. **Clone the repository:**
+   ```bash
+   git clone https://github.com/PRINCEZ110/ultima-link-windows.git
+   cd ultima-link-windows
+   ```
 
-```bash
-git clone https://github.com/PRINCEZ110/ultima-link-windows.git
-```
+2. **Install dependencies:**
+   ```bash
+   pip install PySide6 bleak
+   ```
 
-Navigate into the project:
-
-```bash
-cd ultima-link-windows
-```
-
-Install the required Python packages:
-
-```bash
-pip install PySide6 bleak
-```
-
-Turn on Windows Bluetooth and make sure your earbuds are powered on and available for pairing.
+3. **Enable Bluetooth** on Windows and ensure your earbuds are powered on and out of the charging case.
 
 ### Running the Windows App
 
@@ -228,13 +247,28 @@ Turn on Windows Bluetooth and make sure your earbuds are powered on and availabl
 python main.py
 ```
 
-To start minimized in the Windows system tray:
+To launch minimized directly into the Windows system tray:
 
 ```bash
 python main.py --minimized
 ```
 
-> The Windows GUI application (`main.py`) is the primary completed component. Detailed CLI instructions will be added when CLI development is complete.
+<details>
+<summary><b>Standalone Probe &amp; Test Scripts</b> (for protocol testing without the GUI)</summary>
+
+| Command | Description |
+| :--- | :--- |
+| `python auth_kat.py` | Run offline JieLi auth known-answer self-tests |
+| `python scan_ble.py` | Scan nearby BLE devices for 8 seconds |
+| `python probe_anc.py` | Read supported and active ANC / Transparency modes |
+| `python probe_eq.py` | Read active EQ mode, frequencies, and presets |
+| `python test_controls.py` | Cycle ANC / Transparency / Off and Game / Normal modes |
+| `python test_eq_set.py` | Test setting Standard EQ and restoring Custom EQ |
+| `python test_find.py` | Trigger Find Device alert briefly, then stop it |
+
+</details>
+
+---
 
 ## Project Structure
 
@@ -242,9 +276,11 @@ python main.py --minimized
 ultima-link-windows/
 ├── main.py                # Windows GUI application entry point
 ├── jieli_ble.py           # JieLi RCSP BLE client library
-├── auth_kat.py            # SAFER-based challenge-response authentication & KATs
+├── auth_kat.py            # SAFER-based challenge-response auth & KATs
 ├── ultima_link/           # PySide6 UI, BLE service wrapper, pages & system tray
-├── assets/                # App icons, UI graphics, and README screenshots
+├── assets/
+│   ├── devices/           # Transparent PNG product renders for supported models
+│   └── ...                # App icons, UI graphics, and README screenshots
 ├── scan_ble.py            # Standalone BLE device scanner
 ├── probe_anc.py           # Read ANC / Transparency state
 ├── probe_eq.py            # Read EQ presets and custom gains
@@ -252,6 +288,8 @@ ultima-link-windows/
 ├── test_eq_set.py         # Test EQ preset / custom gain updates
 └── test_find.py           # Test Find Device ring command
 ```
+
+---
 
 ## Roadmap
 
@@ -290,7 +328,7 @@ flowchart TB
 ### Milestone Checklist
 
 | Phase | Milestone | Status |
-| :--- | :--- | :--- |
+| :--- | :--- | :---: |
 | **1. BLE Foundation** | Bluetooth LE device discovery | ✅ Done |
 | | Device communication & authentication | ✅ Done |
 | **2. Device Controls** | ANC and Transparency controls | ✅ Done |
@@ -304,26 +342,19 @@ flowchart TB
 | | CLI integration and testing | ⏳ Planned |
 | | Documentation and release packaging | ⏳ Planned |
 
+---
+
 ## Disclaimer
 
-Ultima Link is an independent, community-developed project and is not affiliated with, endorsed by, or officially supported by Ultima.
-
-Ultima and related product names are trademarks of their respective owners. This project is intended for development, research, and personal device customization.
-
-Compatibility and functionality may vary depending on the earbud model and firmware version.
+Ultima Link for Windows is an independent, community-developed project and is **not** affiliated with, endorsed by, or officially supported by Ultima. All product names, logos, and trademarks belong to their respective owners. Compatibility and available features may vary depending on earbud model and firmware version.
 
 ## Acknowledgements
 
-Special thanks to the open-source Bluetooth development community and the developers of tools and libraries that made Bluetooth protocol research and implementation possible.
+Special thanks to the open-source Bluetooth development community and the maintainers of `bleak` and `PySide6` for making cross-platform BLE tooling and desktop UI development possible.
 
 ---
 
 <div align="center">
-
-  **Ultima Link for Windows**
-
-  Built independently. Tested with real hardware.
-
-  <sub>Made for Windows · Independent community project</sub>
-
+  <b>Ultima Link for Windows</b><br>
+  <sub>Built independently • Tested with real hardware • <a href="#top">Back to top ↑</a></sub>
 </div>
