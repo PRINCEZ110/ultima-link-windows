@@ -163,18 +163,54 @@ The repository contains the Bluetooth communication implementation, authenticati
 
 ## Roadmap
 
-- [x] Bluetooth LE device discovery
-- [x] Device communication and authentication
-- [x] ANC and Transparency controls
-- [x] Game and Normal mode switching
-- [x] Equalizer preset reading
-- [x] Custom equalizer adjustments
-- [x] Device renaming
-- [x] Find Device functionality
-- [x] Windows implementation testing
-- [ ] CLI implementation
-- [ ] CLI integration and testing
-- [ ] Documentation and release packaging
+```mermaid
+flowchart TB
+    classDef done fill:#0f5132,stroke:#198754,color:#ffffff,rx:8,ry:8
+    classDef pending fill:#1f2937,stroke:#6b7280,color:#e5e7eb,stroke-dasharray: 5 5,rx:8,ry:8
+
+    subgraph P1["Phase 1 — BLE Foundation"]
+        direction LR
+        A1["BLE Discovery"]:::done --> A2["RCSP Auth & Session"]:::done
+    end
+
+    subgraph P2["Phase 2 — Core Audio & Device Controls"]
+        direction LR
+        B1["ANC & Transparency"]:::done
+        B2["Game / Normal Mode"]:::done
+        B3["EQ Presets & Custom EQ"]:::done
+        B4["Device Rename"]:::done
+        B5["Find Device"]:::done
+    end
+
+    subgraph P3["Phase 3 — Platform Verification"]
+        direction LR
+        C1["Windows End-to-End Testing"]:::done
+    end
+
+    subgraph P4["Phase 4 — CLI & Public Release"]
+        direction LR
+        D1["CLI Implementation"]:::pending --> D2["CLI Integration & Testing"]:::pending --> D3["Docs & Release Packaging"]:::pending
+    end
+
+    P1 --> P2 --> P3 --> P4
+```
+
+### Milestone Checklist
+
+| Phase | Milestone | Status |
+| :--- | :--- | :--- |
+| **1. BLE Foundation** | Bluetooth LE device discovery | ✅ Done |
+| | Device communication & authentication | ✅ Done |
+| **2. Device Controls** | ANC and Transparency controls | ✅ Done |
+| | Game and Normal mode switching | ✅ Done |
+| | Equalizer preset reading | ✅ Done |
+| | Custom equalizer adjustments | ✅ Done |
+| | Device renaming | ✅ Done |
+| | Find Device functionality | ✅ Done |
+| **3. Verification** | Windows implementation testing | ✅ Done |
+| **4. CLI & Release** | CLI implementation | ⏳ Planned |
+| | CLI integration and testing | ⏳ Planned |
+| | Documentation and release packaging | ⏳ Planned |
 
 ## Disclaimer
 
