@@ -20,7 +20,7 @@
 
   <br>
 
-  [Features](#features) · [Screenshots](#screenshots) · [Installation](#installation) · [Testing](#testing) · [Roadmap](#roadmap)
+  [Features](#features) · [Supported Devices](#supported-devices) · [Screenshots](#screenshots) · [Installation](#installation) · [Testing](#testing) · [Roadmap](#roadmap)
 
 </div>
 
@@ -57,6 +57,69 @@ Rather than relying exclusively on a mobile application, Ultima Link explores co
 - **Device Renaming** — Change the advertised device name.
 - **Find Device** — Trigger the supported earbud finding functionality.
 - **Device Information** — Read available audio settings and device information.
+
+## Supported Devices
+
+Ultima Link for Windows supports Ultima audio devices built on the **JieLi (RCSP) BLE chipset**:
+
+<table>
+  <tr>
+    <td align="center" width="180">
+      <img src="assets/devices/ultima_boom_141.png" width="110" alt="Ultima Boom 141 ANC"><br>
+      <b>Ultima Boom 141 ANC</b><br>
+      <sub>TWS · ANC · Verified</sub>
+    </td>
+    <td align="center" width="180">
+      <img src="assets/devices/ultima_prime_1.png" width="110" alt="Ultima Prime 1.0 ANC"><br>
+      <b>Ultima Prime 1.0 ANC</b><br>
+      <sub>TWS · ANC</sub>
+    </td>
+    <td align="center" width="180">
+      <img src="assets/devices/ultima_boom_181.png" width="110" alt="Ultima Boom 181"><br>
+      <b>Ultima Boom 181</b><br>
+      <sub>TWS · ANC</sub>
+    </td>
+    <td align="center" width="180">
+      <img src="assets/devices/ultima_boom_311.png" width="110" alt="Ultima Boom 311"><br>
+      <b>Ultima Boom 311</b><br>
+      <sub>TWS · EQ &amp; Keys</sub>
+    </td>
+    <td align="center" width="180">
+      <img src="assets/devices/ultima_boom_x1.png" width="110" alt="Ultima Boom X1"><br>
+      <b>Ultima Boom X1</b><br>
+      <sub>TWS · EQ &amp; Keys</sub>
+    </td>
+  </tr>
+  <tr>
+    <td align="center" width="180">
+      <img src="assets/devices/ultima_n1.png" width="110" alt="Ultima N1"><br>
+      <b>N1</b><br>
+      <sub>TWS · EQ &amp; Keys</sub>
+    </td>
+    <td align="center" width="180">
+      <img src="assets/devices/ultima_x2.png" width="110" alt="Ultima x2"><br>
+      <b>x2</b><br>
+      <sub>TWS · ANC</sub>
+    </td>
+    <td align="center" width="180">
+      <img src="assets/devices/ultima_ak.png" width="110" alt="Ultima AK"><br>
+      <b>AK</b><br>
+      <sub>TWS · EQ &amp; Keys</sub>
+    </td>
+    <td align="center" width="180">
+      <img src="assets/devices/ultima_hnc69mb.png" width="110" alt="HNC69MB"><br>
+      <b>HNC69MB</b><br>
+      <sub>Headphones · EQ &amp; Keys</sub>
+    </td>
+    <td align="center" width="180">
+      <img src="assets/devices/ultima_melody.png" width="110" alt="Melody"><br>
+      <b>Melody</b><br>
+      <sub>Speaker · EQ &amp; Keys</sub>
+    </td>
+  </tr>
+</table>
+
+> **Compatibility note:** Models using a non-JieLi chipset (`DeviceChip.BT` in the Android app, such as *Boom 211*, *XH-68B ANC*, *YT06 Pro*, and *Mega 7*) are not currently supported by the JieLi RCSP backend.
 
 ## Screenshots
 
