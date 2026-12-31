@@ -63,20 +63,24 @@ Rather than relying exclusively on a mobile application, Ultima Link explores co
 <!-- Replace these image paths with actual application screenshots. -->
 
 <div align="center">
-  <img src="assets/screenshots/main-window.png" width="800" alt="Ultima Link main interface">
+
+  <img src="assets/image4.jpeg" width="800" alt="Ultima Link main interface">
+
   <p><b>Main Application Interface</b></p>
-</div>
 
-<div align="center">
-  <img src="assets/screenshots/equalizer.png" width="800" alt="Equalizer interface">
+  <br>
+
+  <img src="assets/image3.jpeg" width="800" alt="Ultima Link equalizer interface">
+
   <p><b>Equalizer & Audio Customization</b></p>
-</div>
 
-<div align="center">
-  <img src="assets/screenshots/device-controls.png" width="800" alt="Device controls">
+  <br>
+
+  <img src="assets/image2.jpeg" width="800" alt="Ultima Link device controls">
+
   <p><b>Device & Listening Mode Controls</b></p>
-</div>
 
+</div>
 ## Technical Overview
 
 Ultima Link uses Bluetooth Low Energy communication to interact with compatible earbuds.
