@@ -85,11 +85,15 @@ class Config:
             if not address:
                 self.data["last_device"] = None
             else:
-                self.data["last_device"] = {
+                entry = {
                     "address": str(address),
                     "name": str(device.get("name") or "Ultima Earbuds"),
                     "last_seen": str(device.get("last_seen") or ""),
                 }
+                pid = device.get("product_id")
+                if isinstance(pid, int) and not isinstance(pid, bool):
+                    entry["product_id"] = pid
+                self.data["last_device"] = entry
 
     def save(self):
         try:
@@ -109,12 +113,15 @@ class Config:
             self.data[key] = max(5, min(50, int(value)))
         self.save()
 
-    def remember_device(self, address, name):
-        self.data["last_device"] = {
+    def remember_device(self, address, name, product_id=None):
+        entry = {
             "address": address,
             "name": name,
             "last_seen": now_iso(),
         }
+        if isinstance(product_id, int) and not isinstance(product_id, bool):
+            entry["product_id"] = product_id
+        self.data["last_device"] = entry
         self.save()
 
     def rename_device(self, name):

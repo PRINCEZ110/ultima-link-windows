@@ -11,6 +11,7 @@ from PySide6.QtWidgets import (
 
 from .assets import asset_path
 from .page_common import ScrollPage, anc_subtitle, keys_summary
+from .products import load_product_pixmap
 from .style import ACCENT, GREEN, MUTED, TEXT
 from .widgets import (
     ActionRow,
@@ -74,13 +75,12 @@ class HomePage(ScrollPage):
         my_layout = QHBoxLayout(self.my_card)
         my_layout.setContentsMargins(22, 14, 22, 14)
         my_layout.setSpacing(18)
+        self._current_image_key = None
         self.earbuds_label = QLabel()
         self.earbuds_label.setAlignment(Qt.AlignmentFlag.AlignCenter)
-        self.earbuds_label.setFixedSize(142, 122)
+        self.earbuds_label.setFixedSize(148, 128)
         self.earbuds_label.setStyleSheet("background: transparent;")
-        pixmap = QPixmap(asset_path("earbuds_small.png"))
-        if not pixmap.isNull():
-            self.earbuds_label.setPixmap(pixmap.scaledToHeight(112, Qt.TransformationMode.SmoothTransformation))
+        self.set_device_image()
         my_layout.addWidget(self.earbuds_label, 0, Qt.AlignmentFlag.AlignVCenter)
 
         text_box = QVBoxLayout()
@@ -157,7 +157,32 @@ class HomePage(ScrollPage):
             row.setEnabled(enabled)
             row.setCursor(Qt.CursorShape.PointingHandCursor if enabled else Qt.CursorShape.ArrowCursor)
 
-    def set_state(self, connected, name="", adv=None, voice=None, eq_label="Signature", connecting=None):
+    def set_device_image(self, product_id=None, name=None):
+        key = (product_id, name or "")
+        if key == self._current_image_key:
+            return
+        self._current_image_key = key
+        pixmap = load_product_pixmap(
+            product_id=product_id,
+            name=name,
+            max_width=136,
+            max_height=118,
+            fallback="earbuds_small.png",
+        )
+        if not pixmap.isNull():
+            self.earbuds_label.setPixmap(pixmap)
+
+    def set_state(
+        self,
+        connected,
+        name="",
+        adv=None,
+        voice=None,
+        eq_label="Signature",
+        connecting=None,
+        product_id=None,
+    ):
+        self.set_device_image(product_id=product_id, name=name)
         if connecting:
             self.my_card.setEnabled(False)
             self.device_name_label.setText(name or "Ultima Earbuds")

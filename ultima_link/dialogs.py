@@ -13,12 +13,13 @@ from PySide6.QtWidgets import (
     QWidget,
 )
 
+from .products import load_product_pixmap, resolve_product
 from .style import ACCENT, MUTED
 from .widgets import ClickableCard, ToggleSwitch, circular_icon, glyph_label, make_label
 
 
 class ScanDialog(QDialog):
-    device_chosen = Signal(str, str)
+    device_chosen = Signal(str, str, object)
     rescan_requested = Signal()
 
     def __init__(self, parent=None):
@@ -149,6 +150,8 @@ class ScanDialog(QDialog):
         name = device.get("name") or "Bluetooth device"
         rssi = device.get("rssi")
         is_ultima = bool(device.get("is_ultima"))
+        product_id = device.get("product_id")
+        product = resolve_product(product_id=product_id, name=name)
         item = QListWidgetItem()
         item.setSizeHint(QSize(0, 76))
         self.list_widget.addItem(item)
@@ -160,7 +163,19 @@ class ScanDialog(QDialog):
         row_layout = QHBoxLayout(row)
         row_layout.setContentsMargins(12, 9, 12, 9)
         row_layout.setSpacing(12)
-        row_layout.addWidget(circular_icon("E7F6" if is_ultima else "E702", 40, 18, "#EEF0F3", "#374151"))
+        if product is not None:
+            thumb = QLabel()
+            thumb.setAlignment(Qt.AlignmentFlag.AlignCenter)
+            thumb.setFixedSize(46, 46)
+            thumb.setStyleSheet("background: transparent; border: none;")
+            pix = load_product_pixmap(product_id=product_id, name=name, max_width=44, max_height=44, fallback=None)
+            if not pix.isNull():
+                thumb.setPixmap(pix)
+                row_layout.addWidget(thumb)
+            else:
+                row_layout.addWidget(circular_icon("E7F6", 42, 18, "#EEF0F3", "#374151"))
+        else:
+            row_layout.addWidget(circular_icon("E7F6" if is_ultima else "E702", 42, 18, "#EEF0F3", "#374151"))
         text_box = QVBoxLayout()
         text_box.setContentsMargins(0, 0, 0, 0)
         text_box.setSpacing(2)
@@ -169,7 +184,14 @@ class ScanDialog(QDialog):
         top.setSpacing(8)
         name_label = make_label(name, color="#111827", px=14, weight=600)
         top.addWidget(name_label)
-        if is_ultima:
+        if product is not None:
+            badge_text = product["name"] if product["name"].lower() != name.lower() else product["type_label"]
+            badge = QLabel(badge_text)
+            badge.setStyleSheet(
+                "color: #B93831; background: #FDECEA; border-radius: 8px; padding: 2px 8px; font-size: 10px; font-weight: 700;"
+            )
+            top.addWidget(badge)
+        elif is_ultima:
             badge = QLabel("Ultima")
             badge.setStyleSheet(
                 "color: #B93831; background: #FDECEA; border-radius: 8px; padding: 2px 8px; font-size: 10px; font-weight: 700;"
@@ -184,11 +206,12 @@ class ScanDialog(QDialog):
         connect_btn.setObjectName("Primary")
         connect_btn.setCursor(Qt.CursorShape.PointingHandCursor)
         connect_btn.setFixedWidth(96)
-        connect_btn.clicked.connect(lambda _=False, a=address, n=name: self._choose(a, n))
+        chosen_pid = product["product_id"] if product is not None else product_id
+        connect_btn.clicked.connect(lambda _=False, a=address, n=name, p=chosen_pid: self._choose(a, n, p))
         row_layout.addWidget(connect_btn, 0, Qt.AlignmentFlag.AlignVCenter)
         self.list_widget.setItemWidget(item, row)
 
-    def _choose(self, address, name):
+    def _choose(self, address, name, product_id=None):
         if self._connecting:
             return
         self._connecting = True
@@ -197,7 +220,7 @@ class ScanDialog(QDialog):
         self.list_widget.setEnabled(False)
         self.status_label.setText(f"Connecting to {name}…")
         self.status_label.setStyleSheet(f"color: #B45309; font-size: 12px; font-weight: 600; background: transparent;")
-        self.device_chosen.emit(address, name)
+        self.device_chosen.emit(address, name, product_id)
 
     def connect_failed(self, message):
         self._connecting = False

@@ -9,6 +9,7 @@ from PySide6.QtWidgets import (
 
 from .assets import asset_path
 from .page_common import ScrollPage, keys_summary
+from .products import load_product_pixmap
 from .style import GREEN, MUTED
 from .widgets import (
     BatteryStat,
@@ -76,6 +77,7 @@ class DevicePage(ScrollPage):
         self._voice_mode = None
         self._supported_modes = [0, 1, 2]
         self._game_mode = 1
+        self._current_image_key = None
         self.vbox.setContentsMargins(30, 20, 30, 24)
         self.vbox.setSpacing(0)
 
@@ -83,10 +85,9 @@ class DevicePage(ScrollPage):
         top_row.setSpacing(24)
         self.hero = QLabel()
         self.hero.setAlignment(Qt.AlignmentFlag.AlignCenter)
+        self.hero.setMinimumSize(320, 340)
         self.hero.setStyleSheet("background: transparent;")
-        hero_pixmap = QPixmap(asset_path("earbuds_hero.png"))
-        if not hero_pixmap.isNull():
-            self.hero.setPixmap(hero_pixmap.scaledToHeight(376, Qt.TransformationMode.SmoothTransformation))
+        self.set_device_image()
         top_row.addWidget(self.hero, 5)
 
         info_col = QVBoxLayout()
@@ -166,7 +167,23 @@ class DevicePage(ScrollPage):
         self.right_stat.set_battery(battery.get("right_pct"), battery.get("right_charging"))
         self.case_stat.set_battery(battery.get("case_pct"), battery.get("case_charging"))
 
-    def set_state(self, name, adv, target, voice_current, eq_label):
+    def set_device_image(self, product_id=None, name=None):
+        key = (product_id, name or "")
+        if key == self._current_image_key:
+            return
+        self._current_image_key = key
+        hero_pixmap = load_product_pixmap(
+            product_id=product_id,
+            name=name,
+            max_width=380,
+            max_height=376,
+            fallback="earbuds_hero.png",
+        )
+        if not hero_pixmap.isNull():
+            self.hero.setPixmap(hero_pixmap)
+
+    def set_state(self, name, adv, target, voice_current, eq_label, product_id=None):
+        self.set_device_image(product_id=product_id, name=name)
         self.name_label.setText(name or "Ultima Earbuds")
         self.set_battery((adv or {}).get("battery"))
         self._supported_modes = list((adv or {}).get("voice_modes_supported") or [0, 1, 2])

@@ -172,6 +172,7 @@ class MainWindow(QMainWindow):
         self._connect_origin = None
         self._connect_address = None
         self._connect_name = None
+        self._connect_product_id = None
         self._info = None
         self._adv = None
         self._target = None
@@ -495,6 +496,16 @@ class MainWindow(QMainWindow):
     def _last_address(self):
         return (self._last_device or {}).get("address") or ""
 
+    def _last_product_id(self):
+        return (self._last_device or {}).get("product_id")
+
+    def _current_product_id(self):
+        if self._connected and self._info and self._info.get("product_id") is not None:
+            return self._info.get("product_id")
+        if self._connecting and self._connect_product_id is not None:
+            return self._connect_product_id
+        return self._last_product_id()
+
     def _display_name(self):
         if self._connected and self._info:
             return self._info.get("name") or self._last_name() or "Ultima Earbuds"
@@ -581,9 +592,17 @@ class MainWindow(QMainWindow):
 
         if connected_ui:
             address = (self._info or {}).get("address") or self._last_address()
+            product_id = self._current_product_id()
             battery = (self._adv or {}).get("battery")
             self.topbar.set_status(name, battery, connected=True)
-            self.home_page.set_state(True, name, self._adv or {}, self._voice_current, self._eq_label())
+            self.home_page.set_state(
+                True,
+                name,
+                self._adv or {},
+                self._voice_current,
+                self._eq_label(),
+                product_id=product_id,
+            )
             self.settings_page.set_state(
                 True,
                 name,
@@ -592,6 +611,7 @@ class MainWindow(QMainWindow):
                 self._target,
                 None,
                 self._eq,
+                product_id=product_id,
             )
             self.find_page.set_last_connected(last, connected_name=name)
             self.find_page.set_connected(True)
@@ -606,11 +626,13 @@ class MainWindow(QMainWindow):
                 or self._last_address()
                 or (self._info or {}).get("address")
             )
+            product_id = self._current_product_id()
             self.topbar.set_status(shell_name, connected=False, connecting=reason)
             self.home_page.set_state(
                 False,
                 shell_name or "Ultima Earbuds",
                 connecting=reason,
+                product_id=product_id,
             )
             self.settings_page.set_state(
                 False,
@@ -620,14 +642,16 @@ class MainWindow(QMainWindow):
                 self._target if connected_ui else None,
                 connecting=reason,
                 eq=self._eq if connected_ui else None,
+                product_id=product_id,
             )
             self.find_page.set_connected(False)
             self.find_page.set_last_connected(last, None)
         else:
-            self.topbar.set_status()
-            self.home_page.set_state(False)
             saved_name = self._last_name()
-            self.settings_page.set_state(False, saved_name, self._last_address())
+            saved_pid = self._last_product_id()
+            self.topbar.set_status()
+            self.home_page.set_state(False, name=saved_name, product_id=saved_pid)
+            self.settings_page.set_state(False, saved_name, self._last_address(), product_id=saved_pid)
             self.find_page.set_connected(False)
             self.find_page.set_last_connected(last, None)
 
@@ -643,6 +667,7 @@ class MainWindow(QMainWindow):
                 self._target or {},
                 self._voice_current,
                 self._eq_label(),
+                product_id=self._current_product_id(),
             )
             self.device_page.set_voice_busy(self._voice_busy)
             self.device_page.set_game_busy(self._game_busy)
@@ -676,6 +701,7 @@ class MainWindow(QMainWindow):
             self._target or {},
             self._voice_current,
             self._eq_label(),
+            product_id=self._current_product_id(),
         )
         self.device_page.set_voice_busy(self._voice_busy)
         self.device_page.set_game_busy(self._game_busy)
@@ -769,7 +795,7 @@ class MainWindow(QMainWindow):
             self,
             f"About {APP_NAME}",
             f"<b>{APP_NAME} {APP_VERSION}</b><br>"
-            f"A Windows companion for {PRODUCT_LABEL} earbuds.<br><br>"
+            f"A Windows companion for {PRODUCT_LABEL}.<br><br>"
             "Control noise cancellation, the equalizer, touch controls and more from your PC. "
             "Built with Python, Qt and Bleak.<br><br>"
             f'<a href="{GITHUB_URL}">{GITHUB_URL}</a><br><br>'
@@ -815,10 +841,10 @@ class MainWindow(QMainWindow):
         else:
             self.scan_dialog.set_error(str(value))
 
-    def _on_scan_device_chosen(self, address, name):
+    def _on_scan_device_chosen(self, address, name, product_id=None):
         if self._connecting:
             return
-        self._connect(address, name, origin="scan", reason="Connecting…")
+        self._connect(address, name, origin="scan", reason="Connecting…", product_id=product_id)
 
     def _on_scan_dialog_closed(self, *_):
         if self._connected or self._connecting or self._reboot_pending or self._quitting:
@@ -844,9 +870,10 @@ class MainWindow(QMainWindow):
             self._last_name(),
             origin="manual",
             reason="Connecting…",
+            product_id=self._last_product_id(),
         )
 
-    def _connect(self, address, fallback_name, origin, reason):
+    def _connect(self, address, fallback_name, origin, reason, product_id=None):
         if self._connecting:
             return
         if self._reboot_pending and origin != "reboot":
@@ -870,6 +897,9 @@ class MainWindow(QMainWindow):
         self._connect_origin = origin
         self._connect_address = address
         self._connect_name = fallback_name or self._last_name() or ""
+        self._connect_product_id = product_id if product_id is not None else (
+            self._last_product_id() if address == self._last_address() else None
+        )
         if origin == "startup":
             self._startup_connect_pending = True
         self._refresh_shell()
@@ -877,7 +907,7 @@ class MainWindow(QMainWindow):
         def finished(ok, value):
             self._on_connect_result(origin, address, fallback_name, ok, value)
 
-        self.service.connect_device(address, fallback_name or "", finished)
+        self.service.connect_device(address, fallback_name or "", finished, product_id=self._connect_product_id)
 
     def _on_connect_result(self, origin, address, fallback_name, ok, value):
         self._connecting = False
@@ -887,10 +917,17 @@ class MainWindow(QMainWindow):
 
         if ok and isinstance(value, dict):
             name = value.get("name") or fallback_name or "Ultima Earbuds"
+            product_id = value.get("product_id")
+            if product_id is None and self._connect_product_id is not None:
+                product_id = self._connect_product_id
             self._connected = True
-            self._info = {"address": value.get("address") or address, "name": name}
+            self._info = {
+                "address": value.get("address") or address,
+                "name": name,
+                "product_id": product_id,
+            }
             self._apply_state(value.get("state"))
-            self.config.remember_device(value.get("address") or address, name)
+            self.config.remember_device(value.get("address") or address, name, product_id=product_id)
             self._last_device = self.config.get("last_device")
             self._reconnect_attempts = 0
             self._reboot_attempts = 0
@@ -995,6 +1032,7 @@ class MainWindow(QMainWindow):
                 self._last_name(),
                 origin="reboot",
                 reason="Restarting…",
+                product_id=self._last_product_id(),
             )
             return
         if not self._auto_retry_pending:
@@ -1016,6 +1054,7 @@ class MainWindow(QMainWindow):
             self._last_name(),
             origin="auto",
             reason="Reconnecting…",
+            product_id=self._last_product_id(),
         )
 
     def _fail_reboot(self):
@@ -1527,6 +1566,7 @@ class MainWindow(QMainWindow):
                 self._adv,
                 self._voice_current,
                 self._eq_label(),
+                product_id=self._current_product_id(),
             )
             self.device_page.set_battery(battery)
         self._check_battery_alerts(battery)

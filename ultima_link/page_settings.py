@@ -16,6 +16,7 @@ from jieli_ble import KEY_FUNCTIONS
 
 from . import APP_VERSION, GITHUB_URL
 from .page_common import ScrollPage, hline_widget, page_header
+from .products import load_product_pixmap, product_model_label
 from .style import MUTED
 from .widgets import ToggleSwitch, make_label
 
@@ -68,6 +69,7 @@ class SettingsPage(ScrollPage):
         self._rename_busy = False
         self._rename_dirty = False
         self._pending_rename = None
+        self._current_image_key = None
 
         self.vbox.addWidget(
             page_header(
@@ -92,6 +94,12 @@ class SettingsPage(ScrollPage):
         device_layout.setContentsMargins(22, 18, 22, 18)
         device_layout.setSpacing(8)
         device_layout.addWidget(make_label("This device", "CardTitle"))
+        device_header = QHBoxLayout()
+        device_header.setContentsMargins(0, 0, 0, 0)
+        device_header.setSpacing(14)
+        device_meta = QVBoxLayout()
+        device_meta.setContentsMargins(0, 0, 0, 0)
+        device_meta.setSpacing(4)
         status_row = QHBoxLayout()
         status_row.setContentsMargins(0, 0, 0, 0)
         status_row.setSpacing(7)
@@ -101,11 +109,18 @@ class SettingsPage(ScrollPage):
         self.status_label = QLabel("Not connected")
         status_row.addWidget(self.status_label)
         status_row.addStretch(1)
-        device_layout.addLayout(status_row)
+        device_meta.addLayout(status_row)
         self.device_name = make_label("No earbuds paired", color="#111827", px=18, weight=700)
-        device_layout.addWidget(self.device_name)
+        device_meta.addWidget(self.device_name)
         self.device_address = make_label("No device saved yet.", "Small")
-        device_layout.addWidget(self.device_address)
+        device_meta.addWidget(self.device_address)
+        device_header.addLayout(device_meta, 1)
+        self.device_thumb = QLabel()
+        self.device_thumb.setAlignment(Qt.AlignmentFlag.AlignCenter)
+        self.device_thumb.setFixedSize(88, 88)
+        self.device_thumb.setStyleSheet("background: transparent;")
+        device_header.addWidget(self.device_thumb, 0, Qt.AlignmentFlag.AlignVCenter)
+        device_layout.addLayout(device_header)
         self.device_hint = make_label(
             "Add your earbuds from the Home page, or connect to your last device.", "Small", wrap=True
         )
@@ -298,7 +313,7 @@ class SettingsPage(ScrollPage):
         about_layout.addLayout(about_header)
         about_layout.addWidget(
             make_label(
-                "A desktop companion for Ultima Boom 141 earbuds, built with Python, Qt and Bleak. Control noise cancellation, the equalizer, touch controls and more from your PC.",
+                "A desktop companion for supported Ultima audio devices, built with Python, Qt and Bleak. Control noise cancellation, the equalizer, touch controls and more from your PC.",
                 "Small",
                 wrap=True,
             )
@@ -430,7 +445,32 @@ class SettingsPage(ScrollPage):
         self.connect_btn.setText("Connecting…" if self._connecting_text else "Connect device")
         self.connect_btn.setEnabled(not self._connecting_text)
 
-    def set_state(self, connected, name="", address=None, adv=None, target=None, connecting=None, eq=None):
+    def _set_device_image(self, product_id=None, name=None):
+        key = (product_id, name or "")
+        if key == self._current_image_key:
+            return
+        self._current_image_key = key
+        pixmap = load_product_pixmap(
+            product_id=product_id,
+            name=name,
+            max_width=84,
+            max_height=84,
+            fallback="earbuds_small.png",
+        )
+        if not pixmap.isNull():
+            self.device_thumb.setPixmap(pixmap)
+
+    def set_state(
+        self,
+        connected,
+        name="",
+        address=None,
+        adv=None,
+        target=None,
+        connecting=None,
+        eq=None,
+        product_id=None,
+    ):
         self._connected = bool(connected and not connecting)
         self._connecting_text = connecting
         is_connecting = bool(connecting)
@@ -445,6 +485,7 @@ class SettingsPage(ScrollPage):
             self._current_name = name
         display_name = name or self._current_name or "No earbuds paired"
         self.device_name.setText(display_name)
+        self._set_device_image(product_id=product_id, name=name or self._current_name)
         if address:
             self.device_address.setText(f"Bluetooth address {address}")
         elif name:
@@ -462,16 +503,23 @@ class SettingsPage(ScrollPage):
             if not self.name_edit.hasFocus():
                 self._set_name_edit_text(self._current_name)
         self._update_rename_controls()
-        self._fill_info(self._connected, address, adv, target, connecting)
+        self._fill_info(self._connected, address, adv, target, connecting, product_id=product_id, name=name or self._current_name)
 
     def _set_status(self, text, color, dot_color):
         self.status_label.setText(text)
         self.status_label.setStyleSheet(f"color: {color}; font-size: 13px; font-weight: 600; background: transparent;")
         self.status_dot.setStyleSheet(f"background: {dot_color}; border-radius: 4px; border: none;")
 
-    def _fill_info(self, connected, address, adv, target, connecting):
+    def _fill_info(self, connected, address, adv, target, connecting, product_id=None, name=None):
         values = {key: "—" for key, _ in self.INFO_KEYS}
-        values["model"] = "Ultima Boom 141"
+        if connected or connecting or name or product_id is not None:
+            values["model"] = product_model_label(
+                product_id=product_id,
+                name=name,
+                fallback="Ultima Device" if connected else "—",
+            )
+        else:
+            values["model"] = "—"
         adv = adv or {}
         target = target or {}
         features = target.get("features") or {}

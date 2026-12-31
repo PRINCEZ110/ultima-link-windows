@@ -6,6 +6,8 @@ from PySide6.QtCore import QObject, Signal
 
 from jieli_ble import JieliBle, JieliError, VOICE_MODES
 
+from .products import PRODUCTS, parse_manufacturer_pid, resolve_product
+
 
 class BleService(QObject):
     result = Signal(int, bool, object)
@@ -24,6 +26,7 @@ class BleService(QObject):
         self._closing = False
         self._request_id = 0
         self._callbacks = {}
+        self._device_pids = {}
         self.result.connect(self._dispatch_result)
 
     def start(self):
@@ -141,22 +144,57 @@ class BleService(QObject):
                 name = device.name or adv.local_name or ""
                 service_uuids = [uuid.lower() for uuid in (adv.service_uuids or [])]
                 jieli = any(uuid.startswith("0000ae00") for uuid in service_uuids)
+                pid = parse_manufacturer_pid(adv.manufacturer_data)
+                if pid is not None:
+                    self._device_pids[address.upper()] = pid
+                product = resolve_product(product_id=pid, name=name)
                 label = name.lower()
-                ultima = jieli or any(token in label for token in ("ultima", "boom", "ado"))
-                if not name and not jieli:
+                ultima = jieli or (pid in PRODUCTS) or (product is not None) or any(
+                    token in label for token in ("ultima", "boom", "ado")
+                )
+                if not name and not jieli and product is None:
                     continue
                 devices.append({
                     "address": address,
-                    "name": name or "Bluetooth device",
+                    "name": name or (product["name"] if product else "Bluetooth device"),
                     "rssi": adv.rssi if adv.rssi is not None else -127,
                     "is_ultima": ultima,
                     "is_jieli": jieli,
                     "service_uuids": service_uuids,
+                    "product_id": pid if pid in PRODUCTS else (product["product_id"] if product else None),
+                    "product_name": product["name"] if product else None,
+                    "product_image": product["image"] if product else None,
                 })
             devices.sort(key=lambda item: (not item["is_ultima"], -item["rssi"], item["name"].lower()))
             return devices
 
         return self._submit(task, callback)
+
+    async def _probe_adv_pid(self, address, timeout=2.0):
+        target = address.upper()
+        found_event = asyncio.Event()
+        result = {"pid": None}
+
+        def callback(dev, adv):
+            if dev.address.upper() != target:
+                return
+            pid = parse_manufacturer_pid(adv.manufacturer_data)
+            if pid is not None:
+                result["pid"] = pid
+                found_event.set()
+
+        try:
+            scanner = BleakScanner(detection_callback=callback)
+            await scanner.start()
+            try:
+                await asyncio.wait_for(found_event.wait(), timeout)
+            except asyncio.TimeoutError:
+                pass
+            finally:
+                await scanner.stop()
+        except Exception:
+            return None
+        return result["pid"]
 
     async def _close_client(self):
         client = self._client
@@ -179,13 +217,20 @@ class BleService(QObject):
         self._client = None
         self.disconnected.emit(False, info)
 
-    def connect_device(self, address, fallback_name="", callback=None):
+    def connect_device(self, address, fallback_name="", callback=None, product_id=None):
         self._manual_disconnect = False
 
         async def task():
             self._connecting = True
             await self._close_client()
             self._info = None
+            pid = product_id if product_id in PRODUCTS else self._device_pids.get(address.upper())
+            if pid is None:
+                probed = await self._probe_adv_pid(address, timeout=2.0)
+                if probed is not None:
+                    self._device_pids[address.upper()] = probed
+                    if probed in PRODUCTS:
+                        pid = probed
             client = JieliBle(address, on_notify=self._on_notify, on_disconnect=self._on_disconnect)
             try:
                 await client.connect()
@@ -193,10 +238,12 @@ class BleService(QObject):
                 self._client = client
                 state = await self._read_initial_state(client)
                 name = state["adv"].get("name") or fallback_name or "Ultima Earbuds"
-                self._info = {"address": address, "name": name}
+                product = resolve_product(product_id=pid, name=name)
+                resolved_pid = pid if pid in PRODUCTS else (product["product_id"] if product else None)
+                self._info = {"address": address, "name": name, "product_id": resolved_pid}
                 self._connecting = False
                 self._manual_disconnect = False
-                return {"address": address, "name": name, "state": state}
+                return {"address": address, "name": name, "product_id": resolved_pid, "state": state}
             except Exception:
                 self._connecting = False
                 self._manual_disconnect = True
