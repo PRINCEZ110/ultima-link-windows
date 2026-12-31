@@ -3,13 +3,19 @@ from PySide6.QtGui import QColor, QLinearGradient, QPainter, QPixmap
 from PySide6.QtWidgets import (
     QHBoxLayout,
     QLabel,
+    QPushButton,
     QSizePolicy,
     QVBoxLayout,
 )
 
 from .assets import asset_path
 from .page_common import ScrollPage, keys_summary
-from .products import load_product_pixmap
+from .products import (
+    display_device_name,
+    is_custom_device_name,
+    load_product_pixmap,
+    product_model_label,
+)
 from .style import GREEN, MUTED
 from .widgets import (
     BatteryStat,
@@ -67,6 +73,7 @@ class DevicePage(ScrollPage):
     game_toggled = Signal(bool)
     equalizer_requested = Signal()
     keys_requested = Signal()
+    disconnect_requested = Signal()
 
     def __init__(self, parent=None):
         super().__init__(parent)
@@ -93,9 +100,21 @@ class DevicePage(ScrollPage):
         info_col = QVBoxLayout()
         info_col.setContentsMargins(0, 0, 0, 0)
         info_col.setSpacing(4)
+        name_row = QHBoxLayout()
+        name_row.setContentsMargins(0, 0, 0, 0)
+        name_row.setSpacing(12)
         self.name_label = make_label("Ultima Earbuds", "DeviceName")
         self.name_label.setSizePolicy(QSizePolicy.Policy.Ignored, QSizePolicy.Policy.Preferred)
-        info_col.addWidget(self.name_label)
+        name_row.addWidget(self.name_label, 1)
+        self.disconnect_btn = QPushButton("Disconnect")
+        self.disconnect_btn.setObjectName("Secondary")
+        self.disconnect_btn.setCursor(Qt.CursorShape.PointingHandCursor)
+        self.disconnect_btn.clicked.connect(self.disconnect_requested.emit)
+        name_row.addWidget(self.disconnect_btn, 0, Qt.AlignmentFlag.AlignVCenter)
+        info_col.addLayout(name_row)
+        self.model_subtitle = make_label("", "Small")
+        self.model_subtitle.setVisible(False)
+        info_col.addWidget(self.model_subtitle)
         status_row = QHBoxLayout()
         status_row.setContentsMargins(0, 0, 0, 0)
         status_row.setSpacing(7)
@@ -184,7 +203,14 @@ class DevicePage(ScrollPage):
 
     def set_state(self, name, adv, target, voice_current, eq_label, product_id=None):
         self.set_device_image(product_id=product_id, name=name)
-        self.name_label.setText(name or "Ultima Earbuds")
+        display_name = display_device_name(product_id=product_id, name=name, fallback="Ultima Earbuds")
+        actual_name = product_model_label(product_id=product_id, name=name, fallback="")
+        self.name_label.setText(display_name)
+        if actual_name and is_custom_device_name(name, product_id=product_id):
+            self.model_subtitle.setText(f"Model: {actual_name}")
+            self.model_subtitle.setVisible(True)
+        else:
+            self.model_subtitle.setVisible(False)
         self.set_battery((adv or {}).get("battery"))
         self._supported_modes = list((adv or {}).get("voice_modes_supported") or [0, 1, 2])
         self._voice_mode = (voice_current or {}).get("mode")

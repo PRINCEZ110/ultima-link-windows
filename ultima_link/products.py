@@ -185,6 +185,55 @@ def product_image_path(product_id=None, name=None, fallback="earbuds_small.png")
     return ""
 
 
+_GENERIC_NAMES = frozenset({
+    "",
+    "ultima earbuds",
+    "ultima device",
+    "ultima audio device",
+    "bluetooth device",
+    "earbuds",
+    "no earbuds paired",
+    "no device connected",
+})
+
+
+def _norm_label(text):
+    return " ".join(str(text or "").lower().replace("_", " ").replace("-", " ").split())
+
+
+def is_custom_device_name(name, product_id=None):
+    """Return True if `name` is a user-renamed/custom name rather than the default model name."""
+    raw = str(name or "").strip()
+    norm = _norm_label(raw)
+    if norm in _GENERIC_NAMES:
+        return False
+    product = get_product_by_id(product_id) if product_id is not None else guess_product_by_name(raw)
+    if product is None:
+        return True
+    defaults = {
+        _norm_label(product["name"]),
+        _norm_label(product["short_name"]),
+        _norm_label(product["code"]),
+    }
+    if product["code"] == "TW_538":
+        defaults.add("ultima prime1")
+        defaults.add("prime1")
+    return norm not in defaults
+
+
+def display_device_name(product_id=None, name=None, fallback="Ultima Earbuds"):
+    """Return the renamed name if renamed, otherwise the actual model name."""
+    raw = str(name or "").strip()
+    if raw and is_custom_device_name(raw, product_id=product_id):
+        return raw
+    product = resolve_product(product_id=product_id, name=raw)
+    if product is not None:
+        return product["name"]
+    if raw and _norm_label(raw) not in _GENERIC_NAMES:
+        return raw
+    return fallback
+
+
 def product_model_label(product_id=None, name=None, fallback="Ultima Device"):
     product = resolve_product(product_id=product_id, name=name)
     if product is not None:

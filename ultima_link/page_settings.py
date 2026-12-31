@@ -16,7 +16,12 @@ from jieli_ble import KEY_FUNCTIONS
 
 from . import APP_VERSION, GITHUB_URL
 from .page_common import ScrollPage, hline_widget, page_header
-from .products import load_product_pixmap, product_model_label
+from .products import (
+    display_device_name,
+    is_custom_device_name,
+    load_product_pixmap,
+    product_model_label,
+)
 from .style import MUTED
 from .widgets import ToggleSwitch, make_label
 
@@ -42,6 +47,7 @@ class SettingsPage(ScrollPage):
     rename_requested = Signal(str)
     disconnect_requested = Signal()
     connect_requested = Signal()
+    cancel_connect_requested = Signal()
     config_changed = Signal(str, object)
     startup_toggle_requested = Signal(bool)
     open_sound_settings_requested = Signal()
@@ -165,8 +171,14 @@ class SettingsPage(ScrollPage):
         self.disconnect_btn.setObjectName("Secondary")
         self.disconnect_btn.setCursor(Qt.CursorShape.PointingHandCursor)
         self.disconnect_btn.clicked.connect(self.disconnect_requested.emit)
+        self.cancel_btn = QPushButton("Cancel")
+        self.cancel_btn.setObjectName("Secondary")
+        self.cancel_btn.setCursor(Qt.CursorShape.PointingHandCursor)
+        self.cancel_btn.clicked.connect(self.cancel_connect_requested.emit)
+        self.cancel_btn.setVisible(False)
         conn_row.addWidget(self.connect_btn)
         conn_row.addWidget(self.disconnect_btn)
+        conn_row.addWidget(self.cancel_btn)
         conn_row.addStretch(1)
         device_layout.addLayout(conn_row)
         left_col.addWidget(device_card)
@@ -442,8 +454,9 @@ class SettingsPage(ScrollPage):
         self.disconnect_btn.setVisible(bool(self._connected))
         self.disconnect_btn.setEnabled(bool(self._connected) and not self._connecting_text)
         self.connect_btn.setVisible(not self._connected or bool(self._connecting_text))
-        self.connect_btn.setText("Connecting…" if self._connecting_text else "Connect device")
+        self.connect_btn.setText(self._connecting_text if self._connecting_text else "Connect")
         self.connect_btn.setEnabled(not self._connecting_text)
+        self.cancel_btn.setVisible(bool(self._connecting_text) and self._connecting_text != "Restarting…")
 
     def _set_device_image(self, product_id=None, name=None):
         key = (product_id, name or "")
@@ -479,13 +492,17 @@ class SettingsPage(ScrollPage):
         elif self._connected:
             self._set_status("Connected", "#1D8F50", "#22A55B")
         else:
-            self._set_status("Not connected", "#6B7280", "#C4C9D2")
+            self._set_status("Disconnected", "#6B7280", "#C4C9D2")
 
         if name:
             self._current_name = name
-        display_name = name or self._current_name or "No earbuds paired"
+        raw_name = name or self._current_name
+        if raw_name or product_id is not None:
+            display_name = display_device_name(product_id=product_id, name=raw_name, fallback="Ultima Earbuds")
+        else:
+            display_name = "No earbuds paired"
         self.device_name.setText(display_name)
-        self._set_device_image(product_id=product_id, name=name or self._current_name)
+        self._set_device_image(product_id=product_id, name=raw_name)
         if address:
             self.device_address.setText(f"Bluetooth address {address}")
         elif name:
@@ -526,9 +543,9 @@ class SettingsPage(ScrollPage):
         if connecting:
             values["connection"] = connecting
         elif connected:
-            values["connection"] = "Bluetooth LE  •  AE00"
+            values["connection"] = "Connected  •  Bluetooth LE (AE00)"
         else:
-            values["connection"] = "Not connected"
+            values["connection"] = "Disconnected"
         if address:
             values["ble"] = address
         if target.get("ble_address"):

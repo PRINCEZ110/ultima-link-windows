@@ -10,6 +10,7 @@ from PySide6.QtWidgets import (
 )
 
 from .page_common import FIND_WAY_NAMES, FIND_WAYS, ScrollPage, hline_widget, page_header
+from .products import display_device_name, is_custom_device_name, product_model_label
 from .style import ACCENT, MUTED, format_last_seen
 from .widgets import ClickableCard, circular_icon, make_label
 
@@ -202,11 +203,17 @@ class FindPage(ScrollPage):
             self.last_name_label.setText("No previous connection yet")
             self.last_detail_label.setText("Connect your earbuds to see connection details here.")
             return
-        name = record.get("name") or "Ultima Earbuds"
+        raw_name = connected_name or record.get("name") or ""
+        product_id = record.get("product_id")
+        name = display_device_name(product_id=product_id, name=raw_name, fallback="Ultima Earbuds")
+        actual = product_model_label(product_id=product_id, name=raw_name, fallback="")
         seen = format_last_seen(record.get("last_seen"))
         address = record.get("address") or ""
-        self.last_name_label.setText(f"{name} is connected now" if connected_name else name)
+        status_text = "Connected" if connected_name else "Disconnected"
+        self.last_name_label.setText(f"{name}  •  {status_text}")
         parts = []
+        if actual and is_custom_device_name(raw_name, product_id=product_id):
+            parts.append(actual)
         if address:
             parts.append(f"Bluetooth address {address}")
         if seen:

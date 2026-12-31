@@ -881,15 +881,15 @@ class TopBar(QWidget):
 
     def set_status(self, name="", battery=None, connected=False, connecting=None):
         if connecting:
-            self.device_label.setText(f"{name or 'Earbuds'}: {connecting}")
+            self.device_label.setText(f"{name or 'Earbuds'}  •  {connecting}")
             self.device_label.setStyleSheet("font-size: 13px; font-weight: 600; color: #B45309; background: transparent;")
             for widget in (self.pill_left, self.sep1, self.pill_right, self.sep2, self.pill_case):
                 widget.setVisible(False)
             self._mode = "connecting"
             return
         if connected:
-            self.device_label.setText(f"{name or 'Earbuds'}:")
-            self.device_label.setStyleSheet("font-size: 13px; font-weight: 500; color: #4B5563; background: transparent;")
+            self.device_label.setText(f"{name or 'Earbuds'}  •  Connected")
+            self.device_label.setStyleSheet("font-size: 13px; font-weight: 600; color: #1D8F50; background: transparent;")
             battery = battery or {}
             self.pill_left.set_battery("L", battery.get("left_pct"), battery.get("left_charging"))
             self.pill_right.set_battery("R", battery.get("right_pct"), battery.get("right_charging"))
@@ -898,8 +898,12 @@ class TopBar(QWidget):
                 widget.setVisible(True)
             self._mode = "connected"
             return
-        self.device_label.setText("No device connected")
-        self.device_label.setStyleSheet("font-size: 13px; color: #6B7280; background: transparent;")
+        if name:
+            self.device_label.setText(f"{name}  •  Disconnected")
+            self.device_label.setStyleSheet("font-size: 13px; font-weight: 500; color: #6B7280; background: transparent;")
+        else:
+            self.device_label.setText("No device connected")
+            self.device_label.setStyleSheet("font-size: 13px; color: #6B7280; background: transparent;")
         for widget in (self.pill_left, self.sep1, self.pill_right, self.sep2, self.pill_case):
             widget.setVisible(False)
         self._mode = "disconnected"

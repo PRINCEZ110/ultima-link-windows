@@ -7,6 +7,7 @@ from pathlib import Path
 
 DEFAULTS = {
     "last_device": None,
+    "saved_devices": [],
     "eq_profiles": [],
     "auto_reconnect": True,
     "minimize_to_tray": True,
@@ -81,19 +82,45 @@ class Config:
         self.data["eq_profiles"] = profiles
         device = self.data.get("last_device")
         if isinstance(device, dict):
-            address = device.get("address")
-            if not address:
-                self.data["last_device"] = None
-            else:
-                entry = {
-                    "address": str(address),
-                    "name": str(device.get("name") or "Ultima Earbuds"),
-                    "last_seen": str(device.get("last_seen") or ""),
-                }
-                pid = device.get("product_id")
-                if isinstance(pid, int) and not isinstance(pid, bool):
-                    entry["product_id"] = pid
-                self.data["last_device"] = entry
+            self.data["last_device"] = self._clean_device_entry(device)
+        else:
+            self.data["last_device"] = None
+
+        saved = []
+        seen = set()
+        for item in self.data.get("saved_devices", []):
+            cleaned = self._clean_device_entry(item)
+            if cleaned is None:
+                continue
+            key = cleaned["address"].upper()
+            if key in seen:
+                continue
+            seen.add(key)
+            saved.append(cleaned)
+        if self.data["last_device"] is not None:
+            last_key = self.data["last_device"]["address"].upper()
+            if last_key not in seen:
+                saved.insert(0, dict(self.data["last_device"]))
+        elif saved:
+            self.data["last_device"] = dict(saved[0])
+        self.data["saved_devices"] = saved
+
+    @staticmethod
+    def _clean_device_entry(device):
+        if not isinstance(device, dict):
+            return None
+        address = str(device.get("address") or "").strip()
+        if not address:
+            return None
+        entry = {
+            "address": address,
+            "name": str(device.get("name") or "").strip() or "Ultima Earbuds",
+            "last_seen": str(device.get("last_seen") or ""),
+        }
+        pid = device.get("product_id")
+        if isinstance(pid, int) and not isinstance(pid, bool):
+            entry["product_id"] = pid
+        return entry
 
     def save(self):
         try:
@@ -113,23 +140,64 @@ class Config:
             self.data[key] = max(5, min(50, int(value)))
         self.save()
 
+    def get_saved_devices(self):
+        return [dict(item) for item in self.data.get("saved_devices", [])]
+
     def remember_device(self, address, name, product_id=None):
+        address = str(address or "").strip()
+        if not address:
+            return
+        key = address.upper()
+        saved = self.data.setdefault("saved_devices", [])
+        existing = next((item for item in saved if item.get("address", "").upper() == key), None)
+        resolved_pid = product_id if isinstance(product_id, int) and not isinstance(product_id, bool) else None
+        if resolved_pid is None and isinstance(existing, dict):
+            prev_pid = existing.get("product_id")
+            if isinstance(prev_pid, int) and not isinstance(prev_pid, bool):
+                resolved_pid = prev_pid
         entry = {
             "address": address,
-            "name": name,
+            "name": str(name or "").strip() or "Ultima Earbuds",
             "last_seen": now_iso(),
         }
-        if isinstance(product_id, int) and not isinstance(product_id, bool):
-            entry["product_id"] = product_id
-        self.data["last_device"] = entry
+        if resolved_pid is not None:
+            entry["product_id"] = resolved_pid
+        self.data["last_device"] = dict(entry)
+        self.data["saved_devices"] = [dict(entry)] + [
+            item for item in saved if item.get("address", "").upper() != key
+        ]
         self.save()
 
-    def rename_device(self, name):
+    def rename_device(self, name, address=None):
+        clean_name = str(name or "").strip()
+        if not clean_name:
+            return
+        stamp = now_iso()
+        target_key = str(address or "").strip().upper()
         device = self.data.get("last_device")
+        if not target_key and isinstance(device, dict):
+            target_key = str(device.get("address") or "").strip().upper()
         if isinstance(device, dict):
-            device["name"] = name
-            device["last_seen"] = now_iso()
-            self.save()
+            if not target_key or device.get("address", "").upper() == target_key:
+                device["name"] = clean_name
+                device["last_seen"] = stamp
+        for item in self.data.get("saved_devices", []):
+            if item.get("address", "").upper() == target_key:
+                item["name"] = clean_name
+                item["last_seen"] = stamp
+        self.save()
+
+    def remove_device(self, address):
+        key = str(address or "").strip().upper()
+        if not key:
+            return self.get_saved_devices()
+        saved = [item for item in self.data.get("saved_devices", []) if item.get("address", "").upper() != key]
+        self.data["saved_devices"] = saved
+        last = self.data.get("last_device")
+        if isinstance(last, dict) and last.get("address", "").upper() == key:
+            self.data["last_device"] = dict(saved[0]) if saved else None
+        self.save()
+        return self.get_saved_devices()
 
     def add_profile(self, name, gains):
         name = name.strip()[:40]

@@ -38,6 +38,7 @@ from .pages import (
     SettingsPage,
 )
 from .presets import CARD_TO_MODE, SOFTWARE_CURVES, card_for_state
+from .products import display_device_name
 from .system import (
     is_startup_enabled,
     open_sound_settings,
@@ -150,6 +151,7 @@ class MainWindow(QMainWindow):
     SPLASH_MIN_MS = 2600
     AUTO_FIRST_DELAY_MS = 2500
     AUTO_MAX_DELAY_MS = 15000
+    MAX_AUTO_RETRIES = 3
     REBOOT_FIRST_DELAY_MS = 1200
     REBOOT_FALLBACK_DELAY_MS = 3500
     REBOOT_DEADLINE_S = 50.0
@@ -292,6 +294,10 @@ class MainWindow(QMainWindow):
 
         self.home_page.add_requested.connect(self._open_scan_dialog)
         self.home_page.device_clicked.connect(self._open_device_page)
+        self.home_page.connect_device_requested.connect(self._connect_saved_device)
+        self.home_page.disconnect_requested.connect(self._manual_disconnect)
+        self.home_page.cancel_connect_requested.connect(self._cancel_pending_connect)
+        self.home_page.remove_device_requested.connect(self._remove_saved_device)
         self.home_page.anc_requested.connect(self._open_sound_dialog)
         self.home_page.equalizer_requested.connect(lambda: self._navigate(EQ_INDEX))
         self.home_page.keys_requested.connect(lambda: self._navigate(KEYS_INDEX))
@@ -300,6 +306,7 @@ class MainWindow(QMainWindow):
         self.device_page.game_toggled.connect(lambda checked: self._set_game_mode(checked, "page"))
         self.device_page.equalizer_requested.connect(lambda: self._navigate(EQ_INDEX))
         self.device_page.keys_requested.connect(lambda: self._navigate(KEYS_INDEX))
+        self.device_page.disconnect_requested.connect(self._manual_disconnect)
 
         self.eq_page.preset_selected.connect(self._apply_preset_card)
         self.eq_page.apply_custom_requested.connect(self._apply_custom_gains)
@@ -315,6 +322,7 @@ class MainWindow(QMainWindow):
         self.settings_page.rename_requested.connect(self._rename_device)
         self.settings_page.disconnect_requested.connect(self._manual_disconnect)
         self.settings_page.connect_requested.connect(self._connect_last_manual)
+        self.settings_page.cancel_connect_requested.connect(self._cancel_pending_connect)
         self.settings_page.config_changed.connect(self._on_config_changed)
         self.settings_page.startup_toggle_requested.connect(self._on_startup_toggle)
         self.settings_page.open_sound_settings_requested.connect(self._open_sound_settings)
@@ -508,10 +516,31 @@ class MainWindow(QMainWindow):
 
     def _display_name(self):
         if self._connected and self._info:
-            return self._info.get("name") or self._last_name() or "Ultima Earbuds"
-        if self._connecting and self._connect_name:
-            return self._connect_name
-        return self._last_name() or "Ultima Earbuds"
+            return display_device_name(
+                product_id=self._info.get("product_id"),
+                name=self._info.get("name") or self._last_name(),
+                fallback="Ultima Earbuds",
+            )
+        if self._connecting:
+            return display_device_name(
+                product_id=self._connect_product_id,
+                name=self._connect_name or self._last_name(),
+                fallback="Ultima Earbuds",
+            )
+        if self._last_device:
+            return display_device_name(
+                product_id=self._last_product_id(),
+                name=self._last_name(),
+                fallback="Ultima Earbuds",
+            )
+        return "Ultima Earbuds"
+
+    def _raw_active_name(self):
+        if self._connected and self._info:
+            return self._info.get("name") or self._last_name() or ""
+        if self._connecting:
+            return self._connect_name or self._last_name() or ""
+        return self._last_name()
 
     def _eq_label(self):
         return card_for_state(self._eq)
@@ -587,7 +616,9 @@ class MainWindow(QMainWindow):
         reason = self._effective_connecting_text()
         connected_ui = self._connected and reason is None
         last = self._last_device
+        saved_devices = self.config.get_saved_devices()
         name = self._display_name()
+        raw_name = self._raw_active_name()
         address = None
 
         if connected_ui:
@@ -597,15 +628,17 @@ class MainWindow(QMainWindow):
             self.topbar.set_status(name, battery, connected=True)
             self.home_page.set_state(
                 True,
-                name,
+                raw_name,
                 self._adv or {},
                 self._voice_current,
                 self._eq_label(),
                 product_id=product_id,
+                saved_devices=saved_devices,
+                active_address=address,
             )
             self.settings_page.set_state(
                 True,
-                name,
+                raw_name,
                 address,
                 self._adv,
                 self._target,
@@ -613,35 +646,32 @@ class MainWindow(QMainWindow):
                 self._eq,
                 product_id=product_id,
             )
-            self.find_page.set_last_connected(last, connected_name=name)
+            self.find_page.set_last_connected(last, connected_name=raw_name)
             self.find_page.set_connected(True)
         elif reason:
-            shell_name = (
-                self._connect_name or self._last_name()
-                if self._connecting
-                else self._display_name()
-            )
             address = (
                 (self._connect_address if self._connecting else None)
                 or self._last_address()
                 or (self._info or {}).get("address")
             )
             product_id = self._current_product_id()
-            self.topbar.set_status(shell_name, connected=False, connecting=reason)
+            self.topbar.set_status(name, connected=False, connecting=reason)
             self.home_page.set_state(
                 False,
-                shell_name or "Ultima Earbuds",
+                raw_name,
                 connecting=reason,
                 product_id=product_id,
+                saved_devices=saved_devices,
+                active_address=address,
             )
             self.settings_page.set_state(
                 False,
-                shell_name or "",
+                raw_name,
                 address,
-                self._adv if connected_ui else None,
-                self._target if connected_ui else None,
+                None,
+                None,
                 connecting=reason,
-                eq=self._eq if connected_ui else None,
+                eq=None,
                 product_id=product_id,
             )
             self.find_page.set_connected(False)
@@ -649,9 +679,17 @@ class MainWindow(QMainWindow):
         else:
             saved_name = self._last_name()
             saved_pid = self._last_product_id()
-            self.topbar.set_status()
-            self.home_page.set_state(False, name=saved_name, product_id=saved_pid)
-            self.settings_page.set_state(False, saved_name, self._last_address(), product_id=saved_pid)
+            saved_addr = self._last_address()
+            topbar_name = display_device_name(saved_pid, saved_name, fallback="") if saved_addr else ""
+            self.topbar.set_status(topbar_name, connected=False)
+            self.home_page.set_state(
+                False,
+                name=saved_name,
+                product_id=saved_pid,
+                saved_devices=saved_devices,
+                active_address=saved_addr,
+            )
+            self.settings_page.set_state(False, saved_name, saved_addr, product_id=saved_pid)
             self.find_page.set_connected(False)
             self.find_page.set_last_connected(last, None)
 
@@ -660,9 +698,8 @@ class MainWindow(QMainWindow):
     def _sync_pages_for_connection(self):
         active = self._connected and self._effective_connecting_text() is None
         if active:
-            name = self._display_name()
             self.device_page.set_state(
-                name,
+                self._raw_active_name(),
                 self._adv or {},
                 self._target or {},
                 self._voice_current,
@@ -696,7 +733,7 @@ class MainWindow(QMainWindow):
         if not self._connected:
             return
         self.device_page.set_state(
-            self._display_name(),
+            self._raw_active_name(),
             self._adv or {},
             self._target or {},
             self._voice_current,
@@ -849,13 +886,45 @@ class MainWindow(QMainWindow):
     def _on_scan_dialog_closed(self, *_):
         if self._connected or self._connecting or self._reboot_pending or self._quitting:
             return
-        if not self.config.get("auto_reconnect", True) or self._auto_suppressed:
-            return
-        if not self._last_address():
-            return
-        self._reconnect_attempts = 0
-        self._append_auto_retry(self.AUTO_FIRST_DELAY_MS + 1000)
         self._refresh_shell()
+
+    def _connect_saved_device(self, address):
+        if self._connecting or self._rename_busy or self._reboot_pending:
+            return
+        target = None
+        for item in self.config.get_saved_devices():
+            if item.get("address", "").upper() == str(address or "").upper():
+                target = item
+                break
+        if target is None:
+            self._open_scan_dialog()
+            return
+        self._cancel_auto_reconnect()
+        self._auto_suppressed = False
+        self._connect(
+            target["address"],
+            target.get("name") or "",
+            origin="manual",
+            reason="Connecting…",
+            product_id=target.get("product_id"),
+        )
+
+    def _cancel_pending_connect(self):
+        if self._reboot_pending:
+            return
+        self._cancel_auto_reconnect()
+        self._auto_suppressed = True
+        self._refresh_shell()
+        self._toast("Reconnect cancelled.", "info")
+
+    def _remove_saved_device(self, address):
+        if self._connected and (self._info or {}).get("address", "").upper() == str(address or "").upper():
+            self._toast("Disconnect this device before removing it.", "info")
+            return
+        self.config.remove_device(address)
+        self._last_device = self.config.get("last_device")
+        self._refresh_shell()
+        self._toast("Device removed from My Devices.", "info")
 
     def _connect_last_manual(self):
         if self._connecting or self._rename_busy or self._reboot_pending:
@@ -971,12 +1040,12 @@ class MainWindow(QMainWindow):
         self._finish_splash()
 
         if origin == "startup":
-            self._log_event(f"Could not connect to {self._last_name() or 'earbuds'}: {message}")
+            self._log_event(f"Could not connect to {self._display_name()}: {message}")
             if self._last_address() and self.config.get("auto_reconnect", True):
                 self._reconnect_attempts = 0
                 self._append_auto_retry(self.AUTO_FIRST_DELAY_MS)
-                self.splash.set_subtitle("DESKTOP CLIENT  •  WAITING FOR EARBUDS")
-                self.splash.set_summary(f"{self._last_name() or 'Your earbuds'} is not available. Retrying…")
+                self.splash.set_subtitle("DESKTOP CLIENT  •  DISCONNECTED")
+                self.splash.set_summary(f"{self._display_name()} is not connected yet")
             else:
                 self.splash.set_subtitle("DESKTOP CLIENT  •  READY")
                 self.splash.set_summary("No earbuds connected")
@@ -991,12 +1060,17 @@ class MainWindow(QMainWindow):
             else:
                 self._fail_reboot()
         elif origin == "auto":
-            if self.config.get("auto_reconnect", True) and self._last_address():
+            if (
+                self.config.get("auto_reconnect", True)
+                and self._last_address()
+                and self._reconnect_attempts + 1 < self.MAX_AUTO_RETRIES
+            ):
                 self._reconnect_attempts += 1
                 delay = min(self.AUTO_MAX_DELAY_MS, 2500 + 2500 * self._reconnect_attempts)
                 self._append_auto_retry(delay)
             else:
-                self._auto_retry_pending = False
+                self._cancel_auto_reconnect()
+                self._auto_suppressed = True
             self._refresh_shell()
         else:
             self._auto_suppressed = True
@@ -1475,7 +1549,7 @@ class MainWindow(QMainWindow):
 
         if self._info is not None:
             self._info["name"] = name
-        self.config.rename_device(name)
+        self.config.rename_device(name, address=(self._info or {}).get("address"))
         self._last_device = self.config.get("last_device")
         self._reboot_pending = True
         self._reboot_attempts = 0
@@ -1562,11 +1636,13 @@ class MainWindow(QMainWindow):
             self.topbar.set_status(name, battery, connected=True)
             self.home_page.set_state(
                 True,
-                name,
+                self._raw_active_name(),
                 self._adv,
                 self._voice_current,
                 self._eq_label(),
                 product_id=self._current_product_id(),
+                saved_devices=self.config.get_saved_devices(),
+                active_address=(self._info or {}).get("address") or self._last_address(),
             )
             self.device_page.set_battery(battery)
         self._check_battery_alerts(battery)
