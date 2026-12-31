@@ -91,11 +91,11 @@ The development involved examining Bluetooth communication, identifying relevant
 
 | Technology | Purpose |
 |---|---|
-| Python | Bluetooth communication and control implementation |
-| Bluetooth LE | Wireless device discovery and communication |
-| GATT | Service and characteristic communication |
-| JieLi Authentication | Device communication authentication |
-| Custom Protocol Handling | Processing device commands and responses |
+| Python | Core backend, protocol handling, and app logic |
+| PySide6 | Windows desktop UI and system tray integration |
+| Bleak | Bluetooth LE scanning and GATT communication |
+| GATT | Service and characteristic communication (`AE01` / `AE02`) |
+| JieLi Authentication | SAFER-based challenge-response authentication |
 
 ### Communication Workflow
 
@@ -151,15 +151,44 @@ Navigate into the project:
 cd ultima-link-windows
 ```
 
-Install the dependencies using the project's dependency configuration, if provided.
+Install the required Python packages:
+
+```bash
+pip install PySide6 bleak
+```
 
 Turn on Windows Bluetooth and make sure your earbuds are powered on and available for pairing.
 
-> The Windows application is the primary completed component. Detailed CLI instructions will be added when CLI development is complete.
+### Running the Windows App
+
+```bash
+python main.py
+```
+
+To start minimized in the Windows system tray:
+
+```bash
+python main.py --minimized
+```
+
+> The Windows GUI application (`main.py`) is the primary completed component. Detailed CLI instructions will be added when CLI development is complete.
 
 ## Project Structure
 
-The repository contains the Bluetooth communication implementation, authentication utilities, device discovery scripts, protocol testing tools, and related development resources.
+```text
+ultima-link-windows/
+├── main.py                # Windows GUI application entry point
+├── jieli_ble.py           # JieLi RCSP BLE client library
+├── auth_kat.py            # SAFER-based challenge-response authentication & KATs
+├── ultima_link/           # PySide6 UI, BLE service wrapper, pages & system tray
+├── assets/                # App icons, UI graphics, and README screenshots
+├── scan_ble.py            # Standalone BLE device scanner
+├── probe_anc.py           # Read ANC / Transparency state
+├── probe_eq.py            # Read EQ presets and custom gains
+├── test_controls.py       # Test ANC, Transparency, and Game mode switching
+├── test_eq_set.py         # Test EQ preset / custom gain updates
+└── test_find.py           # Test Find Device ring command
+```
 
 ## Roadmap
 
