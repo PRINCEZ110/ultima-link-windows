@@ -2,7 +2,7 @@
 
 <div align="center">
 
-  <img src="assets/image1.jpeg" width="100%" alt="Ultima Link for Windows">
+  <img src="assets/image1.jpeg?v=2" width="100%" alt="Ultima Link for Windows">
 
   <br><br>
 
