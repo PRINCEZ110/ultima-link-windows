@@ -837,7 +837,7 @@ class MainWindow(QMainWindow):
             "Control noise cancellation, the equalizer, touch controls and more from your PC. "
             "Built with Python, Qt and Bleak.<br><br>"
             f'<a href="{GITHUB_URL}">{GITHUB_URL}</a><br><br>'
-            "Independent project. Not affiliated with or endorsed by Ultima Lifestyle.",
+            "Independent project. Not affiliated with or endorsed by ALTMA.",
         )
 
     # ------------------------------------------------------------------ scanning / connecting

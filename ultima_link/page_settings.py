@@ -340,7 +340,7 @@ class SettingsPage(ScrollPage):
         about_layout.addWidget(link)
         about_layout.addWidget(
             make_label(
-                "Independent project. Not affiliated with or endorsed by Ultima Lifestyle. Use at your own risk.",
+                "Independent project. Not affiliated with or endorsed by ALTMA. Use at your own risk.",
                 "Tiny",
                 wrap=True,
             )
