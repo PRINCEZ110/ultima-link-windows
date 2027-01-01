@@ -1,3 +1,4 @@
+import sys
 import threading
 import time
 from collections import deque
@@ -385,6 +386,25 @@ class MainWindow(QMainWindow):
 
     def tray_running(self):
         return self._tray.is_running()
+
+    def activate_from_existing_instance(self):
+        if self._quitting:
+            return
+        if self._splash_visible:
+            self._finish_splash()
+        if self.isMinimized():
+            self.showNormal()
+        elif not self.isVisible():
+            self.show()
+        self.raise_()
+        self.activateWindow()
+        try:
+            if sys.platform == "win32":
+                import ctypes
+
+                ctypes.windll.user32.SetForegroundWindow(int(self.winId()))
+        except Exception:
+            pass
 
     def start_services(self):
         if self._started:

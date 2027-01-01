@@ -231,28 +231,33 @@ class BleService(QObject):
                     self._device_pids[address.upper()] = probed
                     if probed in PRODUCTS:
                         pid = probed
-            client = JieliBle(address, on_notify=self._on_notify, on_disconnect=self._on_disconnect)
-            try:
-                await client.connect()
-                await client.auth()
-                self._client = client
-                state = await self._read_initial_state(client)
-                name = state["adv"].get("name") or fallback_name or "Ultima Earbuds"
-                product = resolve_product(product_id=pid, name=name)
-                resolved_pid = pid if pid in PRODUCTS else (product["product_id"] if product else None)
-                self._info = {"address": address, "name": name, "product_id": resolved_pid}
-                self._connecting = False
-                self._manual_disconnect = False
-                return {"address": address, "name": name, "product_id": resolved_pid, "state": state}
-            except Exception:
-                self._connecting = False
-                self._manual_disconnect = True
+            last_error = None
+            for attempt in range(2):
+                client = JieliBle(address, on_notify=self._on_notify, on_disconnect=self._on_disconnect)
                 try:
-                    await client.disconnect()
-                except Exception:
-                    pass
-                self._client = None
-                raise
+                    await client.connect()
+                    await client.auth()
+                    self._client = client
+                    state = await self._read_initial_state(client)
+                    name = state["adv"].get("name") or fallback_name or "Ultima Earbuds"
+                    product = resolve_product(product_id=pid, name=name)
+                    resolved_pid = pid if pid in PRODUCTS else (product["product_id"] if product else None)
+                    self._info = {"address": address, "name": name, "product_id": resolved_pid}
+                    self._connecting = False
+                    self._manual_disconnect = False
+                    return {"address": address, "name": name, "product_id": resolved_pid, "state": state}
+                except Exception as exc:
+                    last_error = exc
+                    self._client = None
+                    try:
+                        await client.disconnect()
+                    except Exception:
+                        pass
+                    if attempt == 0:
+                        await asyncio.sleep(0.7)
+            self._connecting = False
+            self._manual_disconnect = True
+            raise last_error
 
         return self._submit(task, callback)
 
