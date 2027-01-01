@@ -2,7 +2,7 @@
 
 <div align="center">
 
-  <img src="assets/image1.jpeg" width="100%" alt="Ultima Link for Windows">
+  <img src="assets/image1.jpeg" width="100%" alt="ALTMA open-source companion">
 
   <br><br>
 
@@ -12,7 +12,8 @@
 
   <p>
     An independent Windows desktop companion for supported Ultima wireless earbuds,<br>
-    delivering native Bluetooth LE audio controls, 10-band equalizer customization, and device management.
+    delivering native Bluetooth LE audio controls, 10-band equalizer customization, and device management.<br>
+    Built with the ALTMA open-source branding.
   </p>
 
   <p>
@@ -58,9 +59,10 @@ Built around a reverse-engineered **JieLi RCSP** BLE implementation and a native
   <img src="https://img.shields.io/badge/Download-UltimaLink.exe%20v1.0.0-198754?style=for-the-badge&logo=windows&logoColor=white" alt="Download UltimaLink.exe v1.0.0">
 </a>
 
-**Direct download:** [UltimaLink.exe — v1.0.0](https://github.com/PRINCEZ110/ultima-link-windows/releases/download/v1.0.0/UltimaLink.exe) (~57 MB) · [Release notes](https://github.com/PRINCEZ110/ultima-link-windows/releases/tag/v1.0.0)
+**Direct download:** [UltimaLink.exe — v1.0.0](https://github.com/PRINCEZ110/ultima-link-windows/releases/download/v1.0.0/UltimaLink.exe) (~56.9 MB) · [Release notes](https://github.com/PRINCEZ110/ultima-link-windows/releases/tag/v1.0.0)
 
 - Standalone **Windows 10/11 x64** application — no Python installation required.
+- Updated v1.0.0 build includes ALTMA open-source branding and real-time case charge in the top bar and My Devices card.
 - Save the file anywhere and double-click it to run. The executable is currently unsigned, so Windows SmartScreen may show a warning on first launch (**More info → Run anyway**).
 - Requires a Bluetooth LE-capable adapter and compatible Ultima earbuds.
 - Prefer running from source or building it yourself? See [Installation](#installation) and [Building a Standalone Executable](#building-a-standalone-executable).
