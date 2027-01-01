@@ -320,7 +320,15 @@ class BleService(QObject):
             client = self._client
             if client is None:
                 raise JieliError("The earbuds are not connected.")
-            current = await client.get_current_voice_mode()
+
+            async def read_current():
+                try:
+                    return await client.get_current_voice_mode()
+                except JieliError:
+                    await asyncio.sleep(0.15)
+                    return await client.get_current_voice_mode()
+
+            current = await read_current()
             if current is None:
                 modes = await client.get_all_voice_modes()
                 current = next((item for item in modes if item["mode"] == mode), None)
@@ -331,7 +339,7 @@ class BleService(QObject):
                 current["mode"] = mode
             await client.set_voice_mode(current)
             await asyncio.sleep(0.35)
-            actual = await client.get_current_voice_mode()
+            actual = await read_current()
             if actual is None:
                 raise JieliError("Could not confirm the noise control mode.")
             return actual

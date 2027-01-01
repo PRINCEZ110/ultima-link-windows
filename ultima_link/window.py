@@ -192,6 +192,7 @@ class MainWindow(QMainWindow):
 
         self._auto_retry_pending = False
         self._auto_suppressed = False
+        self._cancel_connect_requested = False
         self._reconnect_attempts = 0
         self._reboot_pending = False
         self._reboot_attempts = 0
@@ -912,8 +913,13 @@ class MainWindow(QMainWindow):
     def _cancel_pending_connect(self):
         if self._reboot_pending:
             return
-        self._cancel_auto_reconnect()
         self._auto_suppressed = True
+        if self._connecting:
+            self._cancel_connect_requested = True
+            self._refresh_shell()
+            self._toast("Cancelling connection…", "info")
+            return
+        self._cancel_auto_reconnect()
         self._refresh_shell()
         self._toast("Reconnect cancelled.", "info")
 
@@ -962,6 +968,7 @@ class MainWindow(QMainWindow):
             self._auto_retry_pending = False
 
         self._connecting = True
+        self._cancel_connect_requested = False
         self._connect_reason = reason or "Connecting…"
         self._connect_origin = origin
         self._connect_address = address
@@ -981,6 +988,8 @@ class MainWindow(QMainWindow):
     def _on_connect_result(self, origin, address, fallback_name, ok, value):
         self._connecting = False
         self._connect_origin = None
+        cancel_requested = self._cancel_connect_requested
+        self._cancel_connect_requested = False
         if origin == "startup":
             self._startup_connect_pending = False
 
@@ -1008,6 +1017,15 @@ class MainWindow(QMainWindow):
 
             self._sync_pages_for_connection()
             self._refresh_shell()
+
+            if cancel_requested and origin != "reboot":
+                self._auto_suppressed = True
+                self._finish_splash()
+                if self.scan_dialog.isVisible():
+                    self.scan_dialog.close()
+                self._log_event("Connection cancelled.")
+                self._manual_disconnect()
+                return
 
             if self.scan_dialog.isVisible():
                 self.scan_dialog.close()
@@ -1060,7 +1078,10 @@ class MainWindow(QMainWindow):
             else:
                 self._fail_reboot()
         elif origin == "auto":
-            if (
+            if cancel_requested:
+                self._cancel_auto_reconnect()
+                self._auto_suppressed = True
+            elif (
                 self.config.get("auto_reconnect", True)
                 and self._last_address()
                 and self._reconnect_attempts + 1 < self.MAX_AUTO_RETRIES

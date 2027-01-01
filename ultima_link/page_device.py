@@ -85,7 +85,7 @@ class DevicePage(ScrollPage):
         self._supported_modes = [0, 1, 2]
         self._game_mode = 1
         self._current_image_key = None
-        self.vbox.setContentsMargins(30, 20, 30, 24)
+        self.vbox.setContentsMargins(30, 12, 30, 16)
         self.vbox.setSpacing(0)
 
         top_row = QHBoxLayout()
@@ -99,7 +99,7 @@ class DevicePage(ScrollPage):
 
         info_col = QVBoxLayout()
         info_col.setContentsMargins(0, 0, 0, 0)
-        info_col.setSpacing(4)
+        info_col.setSpacing(3)
         name_row = QHBoxLayout()
         name_row.setContentsMargins(0, 0, 0, 0)
         name_row.setSpacing(12)

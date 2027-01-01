@@ -21,10 +21,12 @@
     <img src="https://img.shields.io/badge/Python-3.10%2B-3776AB?style=for-the-badge&logo=python&logoColor=white" alt="Python">
     <img src="https://img.shields.io/badge/UI-PySide6-41CD52?style=for-the-badge&logo=qt&logoColor=white" alt="PySide6">
     <img src="https://img.shields.io/badge/Windows%20App-Tested-198754?style=for-the-badge" alt="Status">
+    <a href="https://github.com/PRINCEZ110/ultima-link-windows/releases/latest"><img src="https://img.shields.io/github/v/release/PRINCEZ110/ultima-link-windows?style=for-the-badge&label=Release&logo=github" alt="Latest release"></a>
     <img src="https://img.shields.io/badge/CLI-In%20Development-D97706?style=for-the-badge" alt="CLI">
   </p>
 
   <p>
+    <a href="#download">Download</a> •
     <a href="#overview">Overview</a> •
     <a href="#features">Features</a> •
     <a href="#supported-devices">Supported Devices</a> •
@@ -46,7 +48,22 @@
 Built around a reverse-engineered **JieLi RCSP** BLE implementation and a native **PySide6** desktop interface, it gives you real-time control over Active Noise Cancellation (ANC), Transparency mode, Game mode, a 10-band equalizer, key bindings, device renaming, and Find Device.
 
 > [!NOTE]
-> The **Windows GUI application** (`main.py`) is tested and ready to use on real hardware. A dedicated standalone CLI is currently in development.
+> The **Windows GUI application** (`main.py`) and the standalone `UltimaLink.exe` are tested and ready to use on real hardware. A dedicated standalone CLI is currently in development.
+
+---
+
+## Download
+
+<a href="https://github.com/PRINCEZ110/ultima-link-windows/releases/download/v1.0.0/UltimaLink.exe">
+  <img src="https://img.shields.io/badge/Download-UltimaLink.exe%20v1.0.0-198754?style=for-the-badge&logo=windows&logoColor=white" alt="Download UltimaLink.exe v1.0.0">
+</a>
+
+**Direct download:** [UltimaLink.exe — v1.0.0](https://github.com/PRINCEZ110/ultima-link-windows/releases/download/v1.0.0/UltimaLink.exe) (~57 MB) · [Release notes](https://github.com/PRINCEZ110/ultima-link-windows/releases/tag/v1.0.0)
+
+- Standalone **Windows 10/11 x64** application — no Python installation required.
+- Save the file anywhere and double-click it to run. The executable is currently unsigned, so Windows SmartScreen may show a warning on first launch (**More info → Run anyway**).
+- Requires a Bluetooth LE-capable adapter and compatible Ultima earbuds.
+- Prefer running from source or building it yourself? See [Installation](#installation) and [Building a Standalone Executable](#building-a-standalone-executable).
 
 ---
 
@@ -77,9 +94,11 @@ Built around a reverse-engineered **JieLi RCSP** BLE implementation and a native
       <ul>
         <li><b>BLE Discovery</b> — Scan and identify nearby compatible Ultima earbuds.</li>
         <li><b>JieLi Authentication</b> — Mutual challenge-response auth over GATT.</li>
+        <li><b>Saved Devices</b> — Remember paired earbuds, reconnect automatically, and switch from My Devices.</li>
         <li><b>Device Renaming</b> — Customize the advertised Bluetooth device name.</li>
         <li><b>Find Device</b> — Ring earbuds remotely to locate them.</li>
         <li><b>Device Telemetry</b> — Read battery status, firmware info, and capabilities.</li>
+        <li><b>Multi-Model Catalog</b> — Recognize supported Ultima models with product artwork.</li>
       </ul>
     </td>
   </tr>
@@ -215,18 +234,29 @@ All core Bluetooth, authentication, and control operations have been verified ag
 | Custom EQ configuration | Set & restore 10-band gains (`test_eq_set.py`) | ✅ Passed |
 | Device renaming | BLE advertising rename + reboot (`ble_apply.py`) | ✅ Verified |
 | Find Device command | Start & stop alert (`test_find.py`) | ✅ Tested |
+| Windows GUI hardware smoke test | Connect, scan, sound controls, EQ, keys, Find, disconnect, reconnect | ✅ Passed |
+| Rename & reboot round-trip | Rename → reboot → reconnect → restore with EQ, voice, and keys intact | ✅ Passed |
+| Packaged executable | `UltimaLink.exe` launch, UI render, BLE auto-connect, config persistence | ✅ Passed |
 
 ---
 
 ## Installation
 
-### Requirements
+### Option 1 — Download the Prebuilt App
+
+1. Download [`UltimaLink.exe` v1.0.0](https://github.com/PRINCEZ110/ultima-link-windows/releases/download/v1.0.0/UltimaLink.exe) (~57 MB).
+2. Double-click the file to launch the app — Python is **not** required.
+3. Enable Bluetooth on Windows and make sure your earbuds are powered on and out of the charging case.
+
+### Option 2 — Run from Source
+
+#### Requirements
 
 - **OS:** Windows 10 or Windows 11
-- **Runtime:** Python 3.10+
+- **Runtime:** Python 3.10+ (tested with Python 3.15)
 - **Hardware:** Bluetooth adapter with BLE support & compatible Ultima earbuds
 
-### Setup
+#### Setup
 
 1. **Clone the repository:**
    ```bash
@@ -236,22 +266,39 @@ All core Bluetooth, authentication, and control operations have been verified ag
 
 2. **Install dependencies:**
    ```bash
-   pip install PySide6 bleak
+   pip install -r requirements.txt
    ```
 
 3. **Enable Bluetooth** on Windows and ensure your earbuds are powered on and out of the charging case.
 
-### Running the Windows App
+#### Running the Windows App
 
-```bash
+```bat
+run.bat
+```
+
+Or launch with Python:
+
+```bat
 python main.py
 ```
 
 To launch minimized directly into the Windows system tray:
 
-```bash
+```bat
 python main.py --minimized
 ```
+
+### Building a Standalone Executable
+
+Install the build dependencies and run the build script:
+
+```powershell
+pip install -r requirements-dev.txt
+powershell -ExecutionPolicy Bypass -File .\build.ps1
+```
+
+The script uses PyInstaller to produce a single self-contained `dist\UltimaLink.exe` with the runtime assets bundled. Python is not required on machines running the built executable.
 
 <details>
 <summary><b>Standalone Probe &amp; Test Scripts</b> (for protocol testing without the GUI)</summary>
@@ -281,6 +328,12 @@ ultima-link-windows/
 ├── assets/
 │   ├── devices/           # Transparent PNG product renders for supported models
 │   └── ...                # App icons, UI graphics, and README screenshots
+├── tools/
+│   └── build_assets.py    # Regenerates app artwork and UI assets
+├── requirements.txt       # Runtime dependencies
+├── requirements-dev.txt   # Packaging dependencies (PyInstaller)
+├── run.bat                # One-click launcher for running from source
+├── build.ps1              # Builds the standalone Windows executable
 ├── scan_ble.py            # Standalone BLE device scanner
 ├── probe_anc.py           # Read ANC / Transparency state
 ├── probe_eq.py            # Read EQ presets and custom gains
@@ -319,7 +372,9 @@ flowchart TB
 
     subgraph P4["Phase 4 — CLI & Public Release"]
         direction LR
-        D1["CLI Implementation"]:::pending --> D2["CLI Integration & Testing"]:::pending --> D3["Docs & Release Packaging"]:::pending
+        D1["CLI Implementation"]:::pending --> D2["CLI Integration & Testing"]:::pending
+        D3["Windows App Packaging & v1.0.0 Release"]:::done
+        D4["README Download Links & Build Docs"]:::done
     end
 
     P1 --> P2 --> P3 --> P4
@@ -338,9 +393,10 @@ flowchart TB
 | | Device renaming | ✅ Done |
 | | Find Device functionality | ✅ Done |
 | **3. Verification** | Windows implementation testing | ✅ Done |
-| **4. CLI & Release** | CLI implementation | ⏳ Planned |
+| **4. CLI & Release** | Windows app packaging and v1.0.0 release | ✅ Done |
+| | README download links and build documentation | ✅ Done |
+| | CLI implementation | ⏳ Planned |
 | | CLI integration and testing | ⏳ Planned |
-| | Documentation and release packaging | ⏳ Planned |
 
 ---
 

@@ -102,6 +102,7 @@ class ScanDialog(QDialog):
     def start_scanning(self):
         self._devices = []
         self._connecting = False
+        self.list_widget.setEnabled(True)
         self.list_widget.clear()
         self.stack.setCurrentWidget(self.empty_page)
         self._dot_count = 0

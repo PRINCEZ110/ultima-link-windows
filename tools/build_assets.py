@@ -64,6 +64,19 @@ def make_splash_background(width=1200, height=720):
     return image
 
 
+def make_chevron_icon(size=24, color=(107, 114, 128, 255)):
+    scale = 8
+    canvas = Image.new("RGBA", (size * scale, size * scale), (0, 0, 0, 0))
+    draw = ImageDraw.Draw(canvas)
+    points = [(5.5 * scale, 9.0 * scale), (12.0 * scale, 15.5 * scale), (18.5 * scale, 9.0 * scale)]
+    width = int(2.3 * scale)
+    draw.line(points, fill=color, width=width, joint="curve")
+    radius = width / 2
+    for x, y in points:
+        draw.ellipse((x - radius, y - radius, x + radius, y + radius), fill=color)
+    return canvas.resize((size, size), Image.Resampling.LANCZOS)
+
+
 def main():
     OUT.mkdir(parents=True, exist_ok=True)
     home = Image.open(DESIGN / "home_ref.jpeg").convert("RGB")
@@ -92,6 +105,9 @@ def main():
     splash_bg = make_splash_background(1200, 720)
     splash_bg.save(OUT / "splash_bg.png")
 
+    chevron = make_chevron_icon()
+    chevron.save(OUT / "chevron_down.png")
+
     icon = Image.new("RGBA", (512, 512), (0, 0, 0, 0))
     draw = ImageDraw.Draw(icon)
     draw.rounded_rectangle((16, 16, 496, 496), radius=112, fill=(16, 17, 20, 255))
@@ -107,6 +123,7 @@ def main():
     print("banner", banner.size)
     print("earbuds_small", small_earbuds.size)
     print("earbuds_hero", hero_crop.size)
+    print("chevron_down", chevron.size)
 
 
 if __name__ == "__main__":
