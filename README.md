@@ -2,7 +2,7 @@
 
 <div align="center">
 
-  <img src="assets/image1.jpeg" width="100%" alt="ALTMA open-source companion">
+  <img src="assets/image1.jpeg" width="100%" alt="Ultima Link for Windows">
 
   <br><br>
 
