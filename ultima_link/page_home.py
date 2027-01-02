@@ -123,7 +123,9 @@ class SavedDeviceCard(ClickableCard):
             pill_c = BatteryPill("Case")
             pill_l.set_battery("L", battery.get("left_pct"), battery.get("left_charging"))
             pill_r.set_battery("R", battery.get("right_pct"), battery.get("right_charging"))
-            pill_c.set_battery("Case", battery.get("case_pct"), battery.get("case_charging"))
+            pill_c.set_battery(
+                "Case", battery.get("case_pct"), battery.get("case_charging"), stale=battery.get("case_stale", False)
+            )
             for pill in (pill_l, pill_r, pill_c):
                 battery_layout.addWidget(pill)
             battery_layout.addStretch(1)
@@ -408,6 +410,7 @@ class HomePage(ScrollPage):
                     d["battery"].get("right_charging"),
                     d["battery"].get("case_pct"),
                     d["battery"].get("case_charging"),
+                    bool(d["battery"].get("case_stale")),
                 ) if d["battery"] else None,
             )
             for d in cards_data

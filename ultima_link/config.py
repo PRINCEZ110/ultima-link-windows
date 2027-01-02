@@ -120,6 +120,10 @@ class Config:
         pid = device.get("product_id")
         if isinstance(pid, int) and not isinstance(pid, bool):
             entry["product_id"] = pid
+        case_pct = device.get("case_pct")
+        if isinstance(case_pct, int) and not isinstance(case_pct, bool) and 1 <= case_pct <= 100:
+            entry["case_pct"] = case_pct
+            entry["case_charging"] = bool(device.get("case_charging", False))
         return entry
 
     def save(self):
@@ -162,11 +166,44 @@ class Config:
         }
         if resolved_pid is not None:
             entry["product_id"] = resolved_pid
+        if isinstance(existing, dict):
+            for field in ("case_pct", "case_charging"):
+                if field in existing:
+                    entry[field] = existing[field]
         self.data["last_device"] = dict(entry)
         self.data["saved_devices"] = [dict(entry)] + [
             item for item in saved if item.get("address", "").upper() != key
         ]
         self.save()
+
+    def set_case_battery(self, address, pct, charging=False):
+        key = str(address or "").strip().upper()
+        if not key:
+            return
+        try:
+            pct = int(pct)
+        except (TypeError, ValueError):
+            return
+        if pct <= 0 or pct > 100:
+            return
+        charging = bool(charging)
+        changed = False
+        targets = []
+        device = self.data.get("last_device")
+        if isinstance(device, dict):
+            targets.append(device)
+        targets.extend(self.data.get("saved_devices", []))
+        for item in targets:
+            if not isinstance(item, dict):
+                continue
+            if str(item.get("address") or "").strip().upper() != key:
+                continue
+            if item.get("case_pct") != pct or bool(item.get("case_charging", False)) != charging:
+                item["case_pct"] = pct
+                item["case_charging"] = charging
+                changed = True
+        if changed:
+            self.save()
 
     def rename_device(self, name, address=None):
         clean_name = str(name or "").strip()

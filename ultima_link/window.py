@@ -156,6 +156,7 @@ class MainWindow(QMainWindow):
     REBOOT_FIRST_DELAY_MS = 1200
     REBOOT_FALLBACK_DELAY_MS = 3500
     REBOOT_DEADLINE_S = 50.0
+    BATTERY_POLL_MS = 4000
 
     def __init__(self, config=None, parent=None):
         super().__init__(parent)
@@ -190,6 +191,8 @@ class MainWindow(QMainWindow):
         self._find_busy = False
         self._rename_busy = False
         self._disconnect_in_progress = False
+        self._case_cache = {}
+        self._battery_poll_busy = False
 
         self._auto_retry_pending = False
         self._auto_suppressed = False
@@ -235,6 +238,10 @@ class MainWindow(QMainWindow):
         self._reconnect_timer = QTimer(self)
         self._reconnect_timer.setSingleShot(True)
         self._reconnect_timer.timeout.connect(self._on_reconnect_timer)
+
+        self._battery_timer = QTimer(self)
+        self._battery_timer.setInterval(self.BATTERY_POLL_MS)
+        self._battery_timer.timeout.connect(self._poll_battery)
 
         self.splash.set_subtitle("DESKTOP CLIENT  •  STARTING")
         self.splash.set_summary("")
@@ -448,7 +455,7 @@ class MainWindow(QMainWindow):
             return
         self._shutdown_done = True
         self._quitting = True
-        for timer in (self._splash_min_timer, self._reconnect_timer):
+        for timer in (self._splash_min_timer, self._reconnect_timer, self._battery_timer):
             timer.stop()
         self._tray.stop()
         self.service.stop()
@@ -574,6 +581,77 @@ class MainWindow(QMainWindow):
             return f"{label} {value}%" if value is not None else f"{label} --%"
 
         return f"{part('L', 'left_pct')} | {part('R', 'right_pct')} | {part('Case', 'case_pct')}"
+
+    def _active_address_key(self):
+        address = (self._info or {}).get("address") or self._last_address()
+        return str(address or "").strip().upper()
+
+    def _case_cache_for(self, key):
+        if not key:
+            return None
+        cached = self._case_cache.get(key)
+        if cached is not None:
+            return cached
+        entries = []
+        last = self.config.get("last_device")
+        if isinstance(last, dict):
+            entries.append(last)
+        entries.extend(self.config.get_saved_devices())
+        for item in entries:
+            if not isinstance(item, dict):
+                continue
+            if str(item.get("address") or "").strip().upper() != key:
+                continue
+            pct = item.get("case_pct")
+            if isinstance(pct, int) and not isinstance(pct, bool) and 0 < pct <= 100:
+                cached = {
+                    "case_pct": pct,
+                    "case_charging": bool(item.get("case_charging", False)),
+                }
+                self._case_cache[key] = cached
+                return cached
+        return None
+
+    def _resolve_battery(self, battery):
+        if not isinstance(battery, dict) or not battery:
+            return battery
+        resolved = dict(battery)
+        raw_pct = resolved.get("case_pct")
+        try:
+            pct = max(0, min(100, int(raw_pct))) if raw_pct is not None else None
+        except (TypeError, ValueError):
+            pct = None
+        charging = bool(resolved.get("case_charging"))
+        already_stale = bool(resolved.get("case_stale"))
+        key = self._active_address_key()
+        if pct is not None and (pct > 0 or charging) and not already_stale:
+            resolved["case_pct"] = pct
+            resolved["case_charging"] = charging
+            resolved["case_stale"] = False
+            if pct > 0:
+                cache = {"case_pct": pct, "case_charging": charging}
+                if self._case_cache.get(key) != cache:
+                    self._case_cache[key] = cache
+                    if key:
+                        self.config.set_case_battery(key, pct, charging)
+        else:
+            cached = self._case_cache_for(key)
+            if cached:
+                resolved["case_pct"] = cached["case_pct"]
+                resolved["case_charging"] = False
+                resolved["case_stale"] = True
+            else:
+                resolved["case_pct"] = None
+                resolved["case_charging"] = False
+                resolved["case_stale"] = False
+        return resolved
+
+    def _normalize_adv_battery(self, adv):
+        if not isinstance(adv, dict):
+            return adv
+        normalized = dict(adv)
+        normalized["battery"] = self._resolve_battery(adv.get("battery"))
+        return normalized
 
     def _effective_connecting_text(self):
         if self._connecting:
@@ -767,7 +845,7 @@ class MainWindow(QMainWindow):
 
     def _apply_state(self, state):
         state = state or {}
-        self._adv = state.get("adv") or {}
+        self._adv = self._normalize_adv_battery(state.get("adv") or {})
         self._voice_modes = state.get("voice_modes") or []
         self._voice_current = state.get("voice_current")
         self._eq = state.get("eq") or {"current": None, "preset": None}
@@ -976,6 +1054,8 @@ class MainWindow(QMainWindow):
                 self._toast("The earbuds are restarting. Please wait.", "info")
             return
         if self._connected and origin not in ("reboot", "startup", "auto"):
+            self._battery_timer.stop()
+            self._battery_poll_busy = False
             self._connected = False
             self._info = None
             self._clear_device_state()
@@ -1024,9 +1104,9 @@ class MainWindow(QMainWindow):
                 "name": name,
                 "product_id": product_id,
             }
-            self._apply_state(value.get("state"))
             self.config.remember_device(value.get("address") or address, name, product_id=product_id)
             self._last_device = self.config.get("last_device")
+            self._apply_state(value.get("state"))
             self._reconnect_attempts = 0
             self._reboot_attempts = 0
             self._reboot_pending = False
@@ -1067,10 +1147,14 @@ class MainWindow(QMainWindow):
                 self._log_event(f"Connected to {name}.")
                 self._toast(f"Connected to {name}.", "success")
 
+            self._battery_poll_busy = False
+            self._battery_timer.start()
             self._check_battery_alerts((self._adv or {}).get("battery") or {})
             return
 
         message = str(value or "Could not connect to the earbuds.")
+        self._battery_timer.stop()
+        self._battery_poll_busy = False
         self._connected = False
         self._info = None
         self._clear_device_state()
@@ -1176,6 +1260,8 @@ class MainWindow(QMainWindow):
         self._cancel_reboot()
         self._auto_retry_pending = False
         self._rename_busy = False
+        self._battery_timer.stop()
+        self._battery_poll_busy = False
         self._connected = False
         self._info = None
         self._clear_device_state()
@@ -1218,6 +1304,8 @@ class MainWindow(QMainWindow):
 
     def _on_disconnected(self, manual, info):
         self._disconnect_in_progress = False
+        self._battery_timer.stop()
+        self._battery_poll_busy = False
         if self._quitting:
             return
         was_connected = self._connected
@@ -1374,7 +1462,7 @@ class MainWindow(QMainWindow):
             old_battery = (self._adv or {}).get("battery")
             if adv.get("battery") is None and old_battery is not None:
                 adv["battery"] = old_battery
-            self._adv = adv
+            self._adv = self._normalize_adv_battery(adv)
             mode = adv.get("work_mode") or target
             self.device_page.set_game_busy(False)
             self.device_page.set_work_mode_display(mode)
@@ -1489,8 +1577,8 @@ class MainWindow(QMainWindow):
             old_battery = (self._adv or {}).get("battery")
             if adv.get("battery") is None and old_battery is not None:
                 adv["battery"] = old_battery
-            self._adv = adv
-            self.keys_page.load_from_adv(adv, force=True)
+            self._adv = self._normalize_adv_battery(adv)
+            self.keys_page.load_from_adv(self._adv, force=True)
             self.keys_page.set_busy(False)
             self._refresh_device_display()
             self._toast("Key settings saved to the earbuds.", "success")
@@ -1663,10 +1751,24 @@ class MainWindow(QMainWindow):
             self._toast(f"Could not open Windows sound settings: {exc}", "error")
 
     # ------------------------------------------------------------------ battery notifications
+    def _poll_battery(self):
+        if not self._connected or self._connecting or self._battery_poll_busy:
+            return
+        if self._effective_connecting_text() is not None:
+            return
+        self._battery_poll_busy = True
+        self.service.refresh_adv(self._on_battery_poll_result)
+
+    def _on_battery_poll_result(self, ok, value):
+        self._battery_poll_busy = False
+        if not ok or not self._connected or not isinstance(value, dict):
+            return
+        self._on_battery_updated({"battery": value.get("battery")})
+
     def _on_battery_updated(self, param):
         if not self._connected:
             return
-        battery = (param or {}).get("battery")
+        battery = self._resolve_battery((param or {}).get("battery"))
         if not battery:
             return
         if self._adv is None:

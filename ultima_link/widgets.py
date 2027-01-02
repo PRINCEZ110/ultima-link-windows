@@ -250,6 +250,7 @@ class BatteryPill(QWidget):
         self._label = label
         self._pct = None
         self._charging = False
+        self._stale = False
         self._text = f"{label} --%"
         self._font = QFont("Segoe UI")
         self._font.setPixelSize(12)
@@ -257,13 +258,16 @@ class BatteryPill(QWidget):
         self.setFixedHeight(20)
         self.setSizePolicy(QSizePolicy.Policy.Fixed, QSizePolicy.Policy.Fixed)
 
-    def set_battery(self, label, pct, charging=False):
+    def set_battery(self, label, pct, charging=False, stale=False):
         self._label = label
         self._pct = max(0, min(100, int(pct))) if pct is not None else None
         self._charging = bool(charging)
+        self._stale = bool(stale) and self._pct is not None
         self._text = f"{label} {self._pct}%" if self._pct is not None else f"{label} --%"
         if self._pct is None:
             self.setToolTip(f"{label} battery: not available")
+        elif self._stale:
+            self.setToolTip(f"{label} battery: {self._pct}% (last known; not currently reported)")
         else:
             charge = "Charging" if self._charging else "Not charging"
             self.setToolTip(f"{label} battery: {self._pct}% ({charge})")
@@ -307,14 +311,18 @@ class BatteryStat(QWidget):
         self._title = title
         self._pct = None
         self._charging = False
+        self._stale = False
         self.setFixedSize(96, 80)
         self.setToolTip(f"{title} earbud battery: not available")
 
-    def set_battery(self, pct, charging=False):
+    def set_battery(self, pct, charging=False, stale=False):
         self._pct = max(0, min(100, int(pct))) if pct is not None else None
         self._charging = bool(charging)
+        self._stale = bool(stale) and self._pct is not None
         if self._pct is None:
             self.setToolTip(f"{self._title} battery: not available")
+        elif self._stale:
+            self.setToolTip(f"{self._title} battery: {self._pct}% (last known; not currently reported)")
         else:
             state = "Charging" if self._charging else "Not charging"
             self.setToolTip(f"{self._title} battery: {self._pct}% ({state})")
@@ -893,7 +901,9 @@ class TopBar(QWidget):
             battery = battery or {}
             self.pill_left.set_battery("L", battery.get("left_pct"), battery.get("left_charging"))
             self.pill_right.set_battery("R", battery.get("right_pct"), battery.get("right_charging"))
-            self.pill_case.set_battery("Case", battery.get("case_pct"), battery.get("case_charging"))
+            self.pill_case.set_battery(
+                "Case", battery.get("case_pct"), battery.get("case_charging"), stale=battery.get("case_stale", False)
+            )
             for widget in (self.pill_left, self.sep1, self.pill_right, self.sep2, self.pill_case):
                 widget.setVisible(True)
             self._mode = "connected"

@@ -55,17 +55,18 @@ Built around a reverse-engineered **JieLi RCSP** BLE implementation and a native
 
 ## Download
 
-<a href="https://github.com/PRINCEZ110/ultima-link-windows/releases/download/v1.0.1/UltimaLink.exe">
-  <img src="https://img.shields.io/badge/Download-UltimaLink.exe%20v1.0.1-198754?style=for-the-badge&logo=windows&logoColor=white" alt="Download UltimaLink.exe v1.0.1">
+<a href="https://github.com/PRINCEZ110/ultima-link-windows/releases/download/v1.0.2/UltimaLink.exe">
+  <img src="https://img.shields.io/badge/Download-UltimaLink.exe%20v1.0.2-198754?style=for-the-badge&logo=windows&logoColor=white" alt="Download UltimaLink.exe v1.0.2">
 </a>
 
-**Direct download:** [UltimaLink.exe — v1.0.1](https://github.com/PRINCEZ110/ultima-link-windows/releases/download/v1.0.1/UltimaLink.exe) (~57.2 MB) · [Release notes](https://github.com/PRINCEZ110/ultima-link-windows/releases/tag/v1.0.1)
+**Direct download:** [UltimaLink.exe — v1.0.2](https://github.com/PRINCEZ110/ultima-link-windows/releases/download/v1.0.2/UltimaLink.exe) (~57.2 MB) · [Release notes](https://github.com/PRINCEZ110/ultima-link-windows/releases/tag/v1.0.2)
 
 - Standalone **Windows 10/11 x64** application — no Python installation required.
 
 ### What's in this build
+- v1.0.2 improves charging-case battery tracking: battery status is refreshed every few seconds while connected, the last reported case percentage is kept instead of dropping to `0%` when the case stops reporting, and last-known values are labelled as stale. When no case reading is available, the app shows `Case --%`.
 - v1.0.1 fixes connection drops caused by running multiple copies: launching `UltimaLink.exe` again focuses the existing window, and failed first connection attempts are retried automatically.
-- v1.0.0 build includes ALTMA open-source branding and real-time case charge in the top bar and My Devices card.
+- v1.0.0 build includes ALTMA open-source branding and real-time case charge in the top bar, My Devices card, and Device page.
 - Save the file anywhere and double-click it to run. The executable is currently unsigned, so Windows SmartScreen may show a warning on first launch (**More info → Run anyway**).
 - Requires a Bluetooth LE-capable adapter and compatible Ultima earbuds.
 - Prefer running from source or building it yourself? See [Installation](#installation) and [Building a Standalone Executable](#building-a-standalone-executable).
@@ -243,6 +244,7 @@ All core Bluetooth, authentication, and control operations have been verified ag
 | Rename & reboot round-trip | Rename → reboot → reconnect → restore with EQ, voice, and keys intact | ✅ Passed |
 | Packaged executable | `UltimaLink.exe` launch, UI render, BLE auto-connect, config persistence | ✅ Passed |
 | Single-instance guard | Tray hide → launch second copy → second exits, existing window restored, one BLE session kept | ✅ Passed |
+| Case battery tracking | Live update, last-known cache fallback, stale label, and unavailable `--%` state | ✅ Passed |
 
 ---
 
@@ -250,7 +252,7 @@ All core Bluetooth, authentication, and control operations have been verified ag
 
 ### Option 1 — Download the Prebuilt App
 
-1. Download [`UltimaLink.exe` v1.0.1](https://github.com/PRINCEZ110/ultima-link-windows/releases/download/v1.0.1/UltimaLink.exe) (~57 MB).
+1. Download [`UltimaLink.exe` v1.0.2](https://github.com/PRINCEZ110/ultima-link-windows/releases/download/v1.0.2/UltimaLink.exe) (~57 MB).
 2. Double-click the file to launch the app — Python is **not** required.
 3. Enable Bluetooth on Windows and make sure your earbuds are powered on and out of the charging case.
 4. Already using an older version? Replace the old `UltimaLink.exe` with this download and run only the new copy.
@@ -380,7 +382,7 @@ flowchart TB
     subgraph P4["Phase 4 — CLI & Public Release"]
         direction LR
         D1["CLI Implementation"]:::pending --> D2["CLI Integration & Testing"]:::pending
-        D3["Windows App Packaging & v1.0.1 Release"]:::done
+        D3["Windows App Packaging & v1.0.2 Release"]:::done
         D4["README Download Links & Build Docs"]:::done
     end
 
@@ -400,7 +402,7 @@ flowchart TB
 | | Device renaming | ✅ Done |
 | | Find Device functionality | ✅ Done |
 | **3. Verification** | Windows implementation testing | ✅ Done |
-| **4. CLI & Release** | Windows app packaging and v1.0.1 release | ✅ Done |
+| **4. CLI & Release** | Windows app packaging and v1.0.2 release | ✅ Done |
 | | README download links and build documentation | ✅ Done |
 | | CLI implementation | ⏳ Planned |
 | | CLI integration and testing | ⏳ Planned |

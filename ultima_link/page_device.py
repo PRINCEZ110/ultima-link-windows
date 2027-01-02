@@ -184,7 +184,9 @@ class DevicePage(ScrollPage):
         battery = battery or {}
         self.left_stat.set_battery(battery.get("left_pct"), battery.get("left_charging"))
         self.right_stat.set_battery(battery.get("right_pct"), battery.get("right_charging"))
-        self.case_stat.set_battery(battery.get("case_pct"), battery.get("case_charging"))
+        self.case_stat.set_battery(
+            battery.get("case_pct"), battery.get("case_charging"), stale=battery.get("case_stale", False)
+        )
 
     def set_device_image(self, product_id=None, name=None):
         key = (product_id, name or "")
